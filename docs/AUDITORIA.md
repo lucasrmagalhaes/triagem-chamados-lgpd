@@ -26,7 +26,7 @@ Em ordem de impacto, com o que foi feito em cada item.
 | 4 | API sem autenticação e sem limite de requisições; `referenciaExterna` fora do mascaramento; `hashOriginal` em SHA-256 sem sal | Fila de revisão e auditoria abertas; hash de texto curto com CPF é reversível por força bruta | Token Bearer opcional, limite por IP, `referenciaExterna` só em formato de código, HMAC com `HASH_SEGREDO`. Sem as variáveis a API continua aberta para uso local e avisa no log |
 | 5 | O caminho Postgres com pgvector nunca tinha sido executado | "Escrito, nunca rodado" em metade da persistência | Contrato único do banco rodando em memória e em Postgres (PGlite com pgvector, driver `pg` por TCP) e teste da API de ponta a ponta sobre ele. Achou uma divergência real na auditoria. Segue sem rodar em um servidor Postgres |
 | 6 | Bugs de fluxo: decidir chamado fora da revisão ou duas vezes; id que não é UUID virava 500 no Postgres; erro 500 devolvia a mensagem interna; `PORT` sem validação; falha ao ler o dataset engolida | Aparecem no primeiro `curl` exploratório | Corrigidos, cada um com teste (409, 400, mensagem genérica, validação na subida, aviso no log) |
-| 7 | Sem lint, formatação nem cobertura | Higiene básica | Biome (o `typescript-eslint` não aceita TypeScript 7), cobertura com piso de 85% (medido: cerca de 92% de linhas), 76 testes ao fim da segunda rodada |
+| 7 | Sem lint, formatação nem cobertura | Higiene básica | Biome (o `typescript-eslint` não aceita TypeScript 7), cobertura com piso de 85% (medido: cerca de 92% de linhas), 78 testes ao fim da terceira rodada |
 | 8 | `npm run avaliar` reescrevia o resultado com data e latência a cada execução | O arquivo versionado nunca batia com o que o CI produzia | Relatório determinístico; um teste e um passo do CI falham se `eval/resultados/` ou `dataset/` divergirem do código |
 | 9 | Faltavam LICENSE, CONTRIBUTING, Makefile, devcontainer, `.nvmrc`; imagem sem healthcheck | Itens de prateleira | Acrescentados. Makefile e Docker não foram executados (não há `make` nem Docker nesta máquina) |
 | 10 | README sem exemplo de resposta, sem decisões e trade-offs, com o diagrama mostrando pgvector como padrão | É a primeira coisa lida | Reescrito, com números só de execuções reais e uma seção do que nunca rodou |
@@ -46,6 +46,20 @@ Revisão do que já estava feito, com o mesmo olhar, e o que saiu dela.
 
 Uma lição desta rodada que vale registrar: a versão quantizada em 8 bits do modelo de embedding não foi determinística nesta máquina (o mesmo texto dava vetores diferentes a cada chamada). As primeiras medições saíram com ela e foram descartadas inteiras; os números publicados são de `fp32`, com duas execuções idênticas byte a byte.
 
+## Terceira rodada: documentação
+
+Releitura do repositório só como leitor: o que alguém entende em cinco minutos, e o que precisa abrir o código para descobrir.
+
+| # | Achado | Por que pesa | O que foi feito |
+| --- | --- | --- | --- |
+| 17 | O README tinha passado de 400 linhas, com a avaliação inteira, o mascaramento inteiro e as limitações espalhadas em cinco seções | O avaliador lê o começo e desiste; o que importa (o que foi medido e o que não foi) ficava no meio | README reorganizado: aviso do que nunca rodou no topo, sumário, resultados resumidos e mapa da documentação. O detalhe foi para `docs/AVALIACAO.md`, `docs/MASCARAMENTO.md` e `docs/LIMITACOES.md` |
+| 18 | Um diagrama só, de fluxo. Nada sobre quem chama quem, estados do chamado, modelo de dados ou o laço do agente | São as perguntas de uma entrevista de design | `docs/ARQUITETURA.md` com sete diagramas (componentes, sequência do chamado, estados, laço de ferramentas do agente, entidades, avaliação, implantação) e a tabela de quem enxerga o quê. A sintaxe de todos foi validada com o parser do Mermaid |
+| 19 | O único exemplo de resposta era um JSON colado à mão no README | Exemplo colado envelhece e ninguém percebe | `npm run exemplos` sobe a API, faz 13 chamadas e escreve `docs/EXEMPLOS.md`. Ids, datas e latência viram valor fixo; o CI regenera e compara |
+| 20 | Uma decisão registrada (ADR 0001); as outras só em uma linha de tabela | Trade-off sem alternativa descartada não mostra raciocínio | ADRs 0002 (fila pela política), 0003 (protocolo de avaliação) e 0004 (embedding padrão), cada um com contexto, alternativas e custo |
+| 21 | Os limites do mascaramento eram descritos em prosa | "Passa nome fora da lista" convence menos do que a entrada e a saída | Tabelas com entradas e saídas reais do detector, inclusive os vazamentos e os falsos positivos |
+| 22 | A curva de limiar só existia no JSON | A curva mostra algo que a tabela escondia | Curva e gráfico em `docs/AVALIACAO.md`. Achado: entre 0,35 e 0,65, subir o limiar piora o acerto dos automatizados (0,695 para 0,603); a confiança do heurístico só separa no degrau de 0,70 |
+| 23 | Nada garantia que os links entre documentos continuassem válidos | Documentação dividida em vários arquivos quebra em silêncio | Teste que confere todo link relativo e toda âncora dos arquivos Markdown |
+
 ## Achados durante o trabalho
 
 - O heurístico compilava uma regex por termo a cada chamado. Corrigido com cache.
@@ -62,3 +76,4 @@ Uma lição desta rodada que vale registrar: a versão quantizada em 8 bits do m
 - Conjunto de ataques de injeção de prompt rodado contra um modelo de verdade. As defesas de hoje são estruturais (fila pela política, texto delimitado) e foram testadas só com modelo simulado.
 - Calibrar a confiança (por exemplo, regressão isotônica na validação cruzada) antes de aplicar o limiar. Hoje o ECE é só medido.
 - O experimento de embedding semântico não entra no CI (modelo de 470 MB) e só rodou em uma máquina.
+- Os diagramas foram validados pelo parser do Mermaid, não renderizados no GitHub. Vale abrir `docs/ARQUITETURA.md` e `docs/AVALIACAO.md` lá e conferir, em especial o gráfico (`xychart-beta`), que é o tipo mais novo.

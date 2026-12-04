@@ -172,7 +172,7 @@ A curva inteira do `heuristico-local` (linhas repetidas omitidas; a confiança d
 | 0,65 | 126 | 0,603 | 29 | 0,621 |
 | 0,70 | 58 | 0,931 | 14 | 0,929 |
 | 0,80 | 20 | 1,000 | 2 | 1,000 |
-| 0,85 | 0 | — | 0 | — |
+| 0,85 | 0 | sem chamados | 0 | sem chamados |
 
 ```mermaid
 xychart-beta
@@ -183,7 +183,7 @@ xychart-beta
   line [0.608, 0.608, 0.608, 0.608, 0.608, 0.608, 0.695, 0.695, 0.665, 0.665, 0.660, 0.627, 0.603, 0.931, 0.931, 1.000]
 ```
 
-No gráfico, a linha que desce é a cobertura (fração automatizada) e a outra é o acerto dos automatizados. A curva não é monótona: entre 0,35 e 0,65, subir o limiar **piora** o acerto dos automatizados (de 0,695 para 0,603). Só o último degrau, em 0,70, separa de verdade. É mais um sinal de que essa confiança ordena bem só no topo, e o motivo de a regra exigir a meta de 90% em vez de escolher "um limiar razoável" no olho.
+No gráfico, a linha que desce é a cobertura (fração automatizada) e a outra é o acerto dos automatizados. A curva não é monótona: entre 0,35 e 0,65, subir o limiar **piora** o acerto dos automatizados (de 0,695 para 0,603). Só o degrau de 0,70 separa de verdade. É mais um sinal de que essa confiança ordena bem só no topo, e o motivo de a regra exigir a meta de 90% em vez de escolher "um limiar razoável" no olho.
 
 Leitura: com este baseline e meta de 90%, automatiza-se cerca de um quarto dos chamados e três quartos vão para pessoas. O padrão da API, 0,72, cai no mesmo ponto da curva do heurístico (os mesmos 14 chamados passam). A curva completa de cobertura contra acerto, de 0,05 em 0,05, está em `ultimo.json` (`curvaHoldout` e `validacaoCruzada.curva`).
 

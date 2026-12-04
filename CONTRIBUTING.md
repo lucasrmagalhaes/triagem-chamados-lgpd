@@ -7,7 +7,7 @@ npm ci
 npm run verificar
 ```
 
-`npm run verificar` roda o mesmo que o CI: lint, tipos, testes com cobertura, dataset, avaliações e build.
+`npm run verificar` roda o mesmo que o CI: lint, tipos, testes com cobertura, dataset, avaliações, exemplos da documentação e build.
 
 ## Regras do repositório
 
@@ -16,6 +16,13 @@ npm run verificar
 - **O holdout não escolhe nada.** Limiar, pesos e receita de embedding se decidem na validação cruzada do treino. O holdout só mede.
 - **Mudou o mascaramento?** Acrescente o caso em `dataset/pii-adversarial.jsonl` antes de corrigir, para o antes e o depois ficarem registrados.
 - **Texto cru não cruza fronteira.** Embedding, agente, banco, auditoria e log só recebem texto mascarado. Função nova que recebe texto chama `assertSemPii`.
+
+## Documentação
+
+- `docs/EXEMPLOS.md` é gerado: mude `scripts/gerar-exemplos.ts` e rode `npm run exemplos`. Se uma mudança altera uma resposta da API, o arquivo muda junto e vai no mesmo commit.
+- Decisão que custa alguma coisa ganha um ADR em `docs/adr`, com as alternativas descartadas.
+- O que não foi executado é dito como tal. `docs/LIMITACOES.md` é a lista única.
+- Um teste confere os links relativos e as âncoras de todos os arquivos Markdown.
 
 ## Commits
 

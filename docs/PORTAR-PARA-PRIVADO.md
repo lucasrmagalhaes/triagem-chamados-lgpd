@@ -27,6 +27,12 @@ Lista curta, em ordem de valor. Cada item aponta o commit ou os arquivos de orig
 15. **Terraform**: segredos de `API_TOKEN` e `HASH_SEGREDO` e `DATABASE_SSL=true`. Não foi validado. Antes de aplicar, incluir o pacote de CAs do RDS na imagem (`NODE_EXTRA_CA_CERTS`) e HTTPS no balanceador.
 16. **Contrato OpenAPI** (`src/http/contrato.ts`, `ContratoController`, `src/http/contrato.spec.ts`). Os esquemas de resposta são estritos: se o privado tiver campos a mais no chamado, o teste de contrato acusa, e o certo é acrescentar o campo ao esquema.
 
+## Documentação
+
+17. **Exemplos gerados** (`scripts/gerar-exemplos.ts`, script `exemplos`, passo do CI). No privado, trocar os textos de entrada por casos do domínio real, sempre com dado inventado. Se a API rodar com modelo pago, o script precisa de um agente fixo (como o `FORCAR_HEURISTICA` usado aqui) para a saída continuar reproduzível.
+18. **Teste de links** (`src/documentacao/links.spec.ts`). Independe do conteúdo; portar como está.
+19. **Estrutura dos documentos** (`docs/ARQUITETURA.md`, `docs/LIMITACOES.md`, `docs/adr/`). Os diagramas de sequência, estados e dados valem para o privado se o pipeline for o mesmo; os ADRs 0002 e 0003 descrevem decisões que o privado herda ao portar os itens 6 a 8. Os números de `docs/AVALIACAO.md` e `docs/MASCARAMENTO.md` não valem: refazer com os resultados de lá.
+
 ## O que não portar
 
 - Os números do README e os arquivos de `eval/resultados/`: são do dataset sintético e do embedding local.
