@@ -14,7 +14,7 @@ Colocar um LLM para ler chamados de suporte esbarra em três perguntas, e o proj
 | --- | --- | --- |
 | O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira ([ADR 0001](docs/adr/0001-lgpd-mascaramento-e-revisao.md)) | Conjunto adversarial de 77 casos: recall 0,985 (65/66), 81 de 81 trechos legítimos preservados |
 | Quanto dá para automatizar sem errar a fila? | Limiar de confiança escolhido por validação cruzada; abaixo dele, revisão humana | Com meta de 90% de acerto, o baseline automatiza 23% do holdout (13 certos em 14) |
-| O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino | Com o embedding local, pouco: precisão@4 de 0,263 contra 0,167 do acaso |
+| O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino, com dois embeddings | Pouco: precisão@4 de 0,263 com o embedding por hash e de 0,313 com um modelo semântico local, contra 0,167 do acaso |
 
 O que **não** foi medido: nenhum modelo pago rodou (não há chave neste ambiente). A tabela de comparação de LLMs está vazia de propósito. Ver [O que nunca rodou](#o-que-nunca-rodou).
 
@@ -46,7 +46,7 @@ O fluxo de um `POST /chamados`:
 2. Mascara o texto e calcula o hash do original (HMAC-SHA256 quando há `HASH_SEGREDO`).
 3. O guardrail roda o detector de novo. Se sobrar padrão conhecido, a chamada para com 422 e a auditoria grava só o hash e os tipos.
 4. Gera o embedding do texto mascarado e busca até 4 exemplos rotulados.
-5. O agente devolve categoria, prioridade, fila, confiança e uma justificativa curta. A fila sai de uma política fixa (`src/agente/politica.ts`), não da imaginação do modelo.
+5. O agente devolve categoria, prioridade, fila, confiança e uma justificativa curta. A fila gravada é sempre recalculada pela política fixa (`src/agente/politica.ts`) a partir da categoria e da prioridade; se o agente respondeu outra fila, vale a da política e o chamado vai para revisão.
 6. Confiança abaixo do limiar manda o chamado para `fila_revisao`. O modelo não escolhe essa fila.
 7. A auditoria grava a decisão. O corpo guardado é o texto mascarado.
 
@@ -60,10 +60,11 @@ src/
   triagem/        pipeline (mascara -> embedding -> vizinhos -> agente -> limiar) e serviço
   persistencia/   contrato do banco, memória e Postgres com pgvector
   avaliacao/      métricas, recuperação, curva de limiar, harness local, avaliação de PII
-  http/           controladores NestJS, guardas (token, limite) e filtro de erros
+  http/           controladores NestJS, guardas (token, limite), filtro de erros e contrato OpenAPI
   dataset/        gerador sintético com semente fixa
 dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (77)
 eval/resultados/  relatórios versionados; o CI falha se divergirem do código
+experimentos/     embedding semântico local, em subpacote à parte (fora do CI)
 ```
 
 ## Como rodar
@@ -72,7 +73,7 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 70 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 76 testes, incluindo Postgres com pgvector via PGlite
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
 npm run avaliar:pii   # mascaramento no conjunto adversarial
 npm run start:dev     # API em http://localhost:3000, em memória
@@ -88,6 +89,7 @@ curl -s localhost:3000/chamados \
   -H 'content-type: application/json' \
   -d '{"texto":"vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 390 533 447 05, qualquer coisa liga no 51 99876.5432. Att, Thiago Lima","referenciaExterna":"HD-1"}'
 curl -s localhost:3000/revisao
+curl -s localhost:3000/openapi.json
 ```
 
 Resposta real do segundo comando (campos de tokens e datas cortados):
@@ -217,9 +219,20 @@ Consulta: o chamado mascarado. Acerto: vizinho com a mesma categoria. k = 4, que
 | holdout (n=60) | 0,263 | 0,717 | 0,503 | 0,350 | 0,167 |
 | validação cruzada (n=240) | 0,342 | 0,754 | 0,542 | 0,408 | 0,167 |
 
+A suspeita natural é que o culpado seja o embedding por hash. Para testar, [um experimento à parte](experimentos/embedding-semantico/README.md) repete a mesma avaliação com um modelo semântico rodando na máquina (`multilingual-e5-small`, sem API):
+
+| embedding | conjunto | precisão@4 | acerto@4 | MRR | `knn-local` | `hibrido-local` |
+| --- | --- | --- | --- | --- | --- | --- |
+| hash local | holdout | 0,263 | 0,717 | 0,503 | 0,250 | 0,517 |
+| e5-small | holdout | 0,313 | 0,800 | 0,528 | 0,450 | 0,650 |
+| hash local | validação cruzada | 0,342 | 0,754 | 0,542 | 0,421 | 0,592 |
+| e5-small | validação cruzada | 0,287 | 0,688 | 0,479 | 0,362 | 0,550 |
+
+O modelo semântico sobe no holdout e cai na validação cruzada (onde a receita do hash foi ajustada, o que a favorece). Em nenhum dos dois conjuntos um classificador por vizinhos passa do heurístico, e com o e5 nenhum limiar chega à meta de 90%. Indexar por frase em vez de pelo chamado inteiro piorou os dois embeddings. Esses números estão em `eval/resultados/embedding-semantico.json` e `recuperacao-por-frase.json`; ficam fora da conferência do CI porque dependem de um modelo de 470 MB.
+
 ### O que os números dizem
 
-1. **O embedding local não sustenta o few-shot.** Em média, um em cada quatro vizinhos tem a categoria do chamado. O `knn-local` fica perto do acaso no holdout e o híbrido piora o heurístico. Isso é esperado de um vetor lexical: frases-base diferentes da mesma categoria compartilham pouco vocabulário, e o split por grupo tira justamente a frase repetida. O split antigo deixava 47 dos 61 itens com a frase-base no treino, que é exatamente o caso que favorece essa busca. Quem ligar um LLM por cima deste índice entrega ao modelo vizinhos quase aleatórios; o caminho com `USAR_EMBEDDING_GATEWAY=true` (embedding de verdade) existe, mas não foi medido.
+1. **O few-shot por vizinhos não se sustenta neste dataset, com nenhum dos dois embeddings.** Em média, de um quarto a um terço dos vizinhos tem a categoria do chamado. Trocar o vetor lexical por um semântico não mudou a conclusão, então o gargalo parece ser o dado: chamados curtos, com saudação e ruído, e mais da metade com dois assuntos ou duas leituras. O split antigo deixava 47 dos 61 itens com a frase-base no treino, que é exatamente o caso que favorece essa busca. O que isso **não** mede é um LLM lendo os vizinhos: vizinho de categoria errada ainda pode ajudar quem lê o texto, e o k-NN só conta votos. O caminho com `USAR_EMBEDDING_GATEWAY=true` existe e não foi medido.
 2. **O baseline lexical é um piso, não um produto.** 0,667 de acurácia, com intervalo de 0,541 a 0,773. Por tipo de chamado: direto 0,800 (16/20), ambíguo 0,818 (18/22), misto 0,333 (6/18). O chamado com dois assuntos derruba um contador de palavras, porque o segundo assunto também tem palavra-chave.
 3. **Prioridade quase não é detectável por palavra.** O heurístico responde "média" quando não vê "urgente", "hoje" ou "sem pressa": recall de 1,000 em média e de 0,095 em alta. A urgência está na situação descrita, que é onde um LLM deveria ganhar.
 4. **A validação cruzada e o holdout discordam no k-NN** (0,421 contra 0,250). Com 60 itens os intervalos quase se tocam; a leitura honesta é que o holdout é pequeno e que nenhum dos dois números recomenda esse classificador.
@@ -237,6 +250,28 @@ Por categoria, no `heuristico-local`:
 | dúvida | 0,333 | 0,500 | 0,400 | 10 |
 
 "Dúvida" é a classe de fuga: sem palavra-chave, o heurístico cai nela, e por isso a precisão é baixa.
+
+### Onde o baseline erra
+
+O relatório lista os erros do holdout um a um (`modelos[].erros` em `ultimo.json`). No `heuristico-local` são 20: 12 em chamados mistos, 4 em diretos e 4 em ambíguos. As confusões mais comuns são cadastro lido como dúvida (4) e dúvida lida como cadastro (3).
+
+O erro com maior confiança (0,787, acima do limiar) é o `ch-0246`, rotulado como entrega e previsto como cadastro:
+
+> meu cpf e [CPF_1]. vei boa tarde. na abertura da loja. a loja amanheceu sem mercadoria, o caminhao nao apareceu. nao sei se importa, mas o cnpj da filial nova tambem nao consta
+
+O assunto principal ("o caminhão não apareceu") não tem palavra-chave de entrega; o comentário lateral tem "cnpj" e "filial", que são de cadastro. É o único dos 14 chamados automatizados que vai para a fila errada, e é o tipo de caso em que ler a frase inteira decide, não contar termos.
+
+### Calibração da confiança
+
+Um limiar só faz sentido se a confiança disser alguma coisa sobre o acerto. O relatório traz o erro de calibração esperado (ECE, 10 faixas): a diferença média entre a confiança declarada e a taxa de acerto de cada faixa.
+
+| classificador | ECE no holdout | ECE na validação cruzada |
+| --- | --- | --- |
+| `heuristico-local` | 0,270 | 0,253 |
+| `hibrido-local` | 0,241 | 0,263 |
+| `knn-local` | 0,265 | 0,109 |
+
+Um ECE de 0,25 é alto: a confiança do heurístico é uma função da margem entre contagens de palavras, não uma probabilidade. Ela **ordena** os chamados bem o bastante para o limiar funcionar no topo (13 certos em 14), mas não deve ser lida como "70% de chance de estar certo". Para um LLM, a mesma medida diria se a confiança que ele declara serve para alguma coisa.
 
 ### Limiar de confiança
 
@@ -272,7 +307,9 @@ npm run start:dev
 
 ## Modelos pagos
 
-O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`): o teste confere que texto com CPF não chega ao modelo e que a saída estruturada é lida.
+O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`), que exercita o laço inteiro: o modelo chama as duas ferramentas, recebe os resultados e devolve a saída estruturada. Os testes conferem que texto com CPF não chega ao modelo, que saída fora do esquema vira erro e não triagem, e o que acontece quando o modelo é manipulado.
+
+**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Duas defesas, nenhuma delas dependente da boa vontade do modelo: o texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado (e a marca é removida do texto para ele não fechar o bloco); e o que o modelo responde não decide o roteamento sozinho, porque a fila é recalculada pela política e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. Um chamado que convença o modelo a trocar a **categoria** com confiança alta ainda passa: isso só se mede com um modelo de verdade e um conjunto de ataques, o que não foi feito.
 
 ```bash
 AI_GATEWAY_API_KEY=... AVALIACAO_REAL=true npm run avaliar
@@ -295,7 +332,8 @@ Langfuse: com `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, os traces do agente
 
 | método | caminho | função |
 | --- | --- | --- |
-| GET | `/saude` | banco, agente, embedding, estado dos exemplos, limiar. Única rota sem token |
+| GET | `/saude` | banco, agente, embedding, estado dos exemplos, limiar. Sem token |
+| GET | `/openapi.json` | contrato OpenAPI 3.1, gerado dos esquemas Zod. Sem token |
 | POST | `/chamados` | `{ texto, referenciaExterna? }`. `texto` de 5 a 4000 caracteres |
 | GET | `/chamados/:id` | triagem mascarada |
 | GET | `/revisao?limite=` | fila humana, mais antigos primeiro |
@@ -303,6 +341,8 @@ Langfuse: com `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, os traces do agente
 | GET | `/auditoria?chamadoId=&limite=` | eventos mais recentes, em ordem cronológica |
 
 Erros: 400 (corpo ou id inválido; a resposta lista os campos e nunca repete o conteúdo recebido), 401 (token), 404, 409 (chamado já decidido ou fora da revisão), 422 (guardrail de PII), 429 (limite), 500 (mensagem genérica; o detalhe vai só para o log).
+
+O contrato não é escrito à mão: `src/http/contrato.ts` gera o documento dos mesmos esquemas que validam as requisições, e um teste valida as respostas reais (em memória e em Postgres) contra os esquemas publicados.
 
 `referenciaExterna` é o código do chamado no helpdesk. Ela é guardada crua, então só aceita formato de código (`HD-2026/00123`) e é recusada se o detector reconhecer dado pessoal nela.
 
@@ -313,8 +353,8 @@ Erros: 400 (corpo ou id inválido; a resposta lista os campos e nunca repete o c
 | Mascarar por regras, sem NER | Determinístico, auditável, sem dependência e sem mandar texto para outro serviço | Nome fora de padrão passa. Em produção, NER local viria antes |
 | O guardrail usa o mesmo detector | Barra qualquer caminho de código que esqueça de mascarar, sem custo | Não cobre o que o detector não conhece |
 | O modelo não escolhe a fila de revisão | Revisão é regra de negócio (limiar), auditável e fora do prompt | O limiar precisa de calibração por modelo |
-| Fila por política fixa, oferecida ao agente como ferramenta | A regra de roteamento muda sem retreinar nem reescrever prompt | A métrica de fila deixa de ser independente da de categoria |
-| Embedding local por hash | O repositório roda e é testável sem chave nem download de modelo | Qualidade de recuperação baixa, medida acima |
+| Fila por política fixa, oferecida ao agente como ferramenta e recalculada depois dele | A regra de roteamento muda sem retreinar nem reescrever prompt, e um modelo manipulado não escolhe a fila | A métrica de fila deixa de ser independente da de categoria |
+| Embedding local por hash como padrão | O repositório roda e é testável sem chave nem download de modelo; o modelo semântico testado não foi melhor na validação cruzada | Qualidade de recuperação baixa, medida acima |
 | Holdout por grupo e limiar por validação cruzada | Sem isso o few-shot vê o gêmeo do item avaliado | Holdout de 60 itens: intervalos largos |
 | Resultados versionados e conferidos no CI | O README não envelhece sem alguém notar | Mudança de comportamento exige commitar o relatório novo |
 | PGlite nos testes | Exercita SQL, pgvector e o driver `pg` sem Docker | Não é um servidor Postgres: sem TLS e sem concorrência real |
@@ -348,8 +388,8 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **70 testes em 13 arquivos**, cerca de 4 segundos, sem rede. Cobertura de linhas perto de 90%, com piso de 85% no `vitest.config.mts`.
-- O que eles cobrem: mascaramento e conjunto adversarial; idempotência do mascaramento nos 377 textos dos dois conjuntos; pipeline com agente espião (nada cru chega ao embedding nem ao modelo); agente com AI SDK simulado; k-NN e híbrido; métricas, curva de limiar e recuperação; contrato do banco em memória e em Postgres; API HTTP em memória e sobre Postgres (token, limite, validações, conflito de decisão); contrato do dataset e do split por grupo; configuração.
+- **76 testes em 14 arquivos**, cerca de 5 segundos, sem rede. Cobertura de linhas perto de 90%, com piso de 85% no `vitest.config.mts`.
+- O que eles cobrem: mascaramento e conjunto adversarial; idempotência do mascaramento nos 377 textos dos dois conjuntos; pipeline com agente espião (nada cru chega ao embedding nem ao modelo); agente com AI SDK simulado (laço de ferramentas, saída fora do esquema, modelo manipulado); k-NN e híbrido; métricas, curva de limiar, calibração e recuperação; contrato OpenAPI contra as respostas reais; contrato do banco em memória e em Postgres; API HTTP em memória e sobre Postgres (token, limite, validações, conflito de decisão); contrato do dataset e do split por grupo; configuração.
 - **CI** (`.github/workflows/ci.yml`): lint e formatação (Biome), tipos (`tsc` em modo `strict`), testes com cobertura, geração do dataset, as duas avaliações, `git diff --exit-code` em `dataset/` e `eval/resultados/`, e build.
 
 Dependências: as faixas do `package.json` são travadas pelo `package-lock.json`, e CI e Docker instalam com `npm ci`.
@@ -357,7 +397,7 @@ Dependências: as faixas do `package.json` são travadas pelo `package-lock.json
 ## Roadmap
 
 1. Rodar os três modelos no holdout por grupo e preencher custo contra acurácia; calibrar o limiar de cada um pela mesma curva.
-2. Trocar o embedding local por um modelo de embedding (gateway ou local) e repetir a tabela de recuperação. É o item com maior ganho esperado.
+2. Medir a recuperação com um embedding maior e com reranker, e principalmente com dado real: o modelo semântico pequeno já foi testado e não resolveu.
 3. NER local para nome antes das regras, medido no conjunto adversarial e em uma amostra real anonimizada.
 4. Trocar o conjunto sintético por chamados reais anonimizados, rotulados com o time de suporte, com holdout maior.
 5. Usuários e papéis no lugar do token único; limite de requisições na borda.
@@ -368,6 +408,7 @@ Dependências: as faixas do `package.json` são travadas pelo `package-lock.json
 ## Documentos
 
 - [ADR 0001: mascarar antes do modelo e revisar o que o modelo não sustenta](docs/adr/0001-lgpd-mascaramento-e-revisao.md)
+- [Experimento com embedding semântico local](experimentos/embedding-semantico/README.md)
 - [Auditoria do repositório](docs/AUDITORIA.md)
 - [Como contribuir](CONTRIBUTING.md)
 
