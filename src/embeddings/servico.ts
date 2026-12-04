@@ -5,7 +5,13 @@ import { embeddingLocal } from './local';
 
 export type ModoEmbedding = 'local' | 'gateway';
 
-export class ServicoEmbedding {
+/** O que o pipeline precisa de um embedding. Quem implementa recebe sempre texto ja mascarado. */
+export interface Embutidor {
+  embed(textoMascarado: string): Promise<number[]>;
+  embedMuitos(textosMascarados: string[]): Promise<number[][]>;
+}
+
+export class ServicoEmbedding implements Embutidor {
   constructor(
     readonly modo: ModoEmbedding,
     readonly modelo: string,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lerDataset } from '../dataset/ler';
 import { LIMIAR_PADRAO } from '../dominio/taxonomia';
-import { curvaDeLimiar, escolherLimiar } from './limiar';
+import { curvaDeLimiar, erroDeCalibracao, escolherLimiar } from './limiar';
 import { avaliarLocais, dobrasPorGrupo } from './local';
 import { intervaloWilson } from './metricas';
 import { resumirRecuperacao } from './recuperacao';
@@ -49,6 +49,16 @@ describe('curva de limiar', () => {
     expect(escolherLimiar(curva, 0.9, 2)).toBe(0.7);
     expect(escolherLimiar(curva, 0.9, 3)).toBeNull();
     expect(escolherLimiar(curva, 0.6, 3)).toBe(0.5);
+  });
+
+  it('o ECE e zero com confianca calibrada e cresce com excesso de confianca', () => {
+    const calibrado = [
+      ...Array.from({ length: 8 }, () => ({ confianca: 0.8, acertou: true })),
+      ...Array.from({ length: 2 }, () => ({ confianca: 0.8, acertou: false })),
+    ];
+    expect(erroDeCalibracao(calibrado)).toBeCloseTo(0);
+    expect(erroDeCalibracao(calibrado.map((item) => ({ ...item, confianca: 1 })))).toBeCloseTo(0.2);
+    expect(erroDeCalibracao([])).toBe(0);
   });
 
   it('o intervalo de Wilson abre com n pequeno', () => {

@@ -5,11 +5,11 @@ import { carregarExemplos } from '../composicao';
 import type { ChamadoRotulado } from '../dominio/esquema';
 import { DIMENSOES_EMBEDDING, EXEMPLOS_K } from '../dominio/taxonomia';
 import { IDENTIFICADOR_EMBEDDING_LOCAL } from '../embeddings/local';
-import { ServicoEmbedding } from '../embeddings/servico';
+import { type Embutidor, ServicoEmbedding } from '../embeddings/servico';
 import { mascararTexto } from '../mascaramento/mascaramento';
 import { BancoMemoria } from '../persistencia/memoria';
 import { PipelineTriagem } from '../triagem/pipeline';
-import { curvaDeLimiar, escolherLimiar, type PontoLimiar } from './limiar';
+import { curvaDeLimiar, erroDeCalibracao, escolherLimiar, type PontoLimiar } from './limiar';
 import type { PrecoModelo } from './precos';
 import { type ConsultaRecuperacao, type ResumoRecuperacao, resumirRecuperacao } from './recuperacao';
 import { type ItemAvaliado, type ResumoModelo, resumirAvaliacao } from './rodar';
@@ -31,6 +31,10 @@ export type AvaliacaoLocal = ResumoModelo & {
   /** Holdout no limiar calibrado. */
   noLimiarCalibrado: { cobertura: number; automatizados: number; acuraciaAutomatizados: number | null } | null;
   curvaHoldout: PontoLimiar[];
+  /** ECE da confianca contra o acerto de categoria. */
+  calibracao: { eceHoldout: number; eceValidacaoCruzada: number };
+  /** Erros de categoria no holdout, para leitura caso a caso. */
+  erros: Array<{ id: string; tipo: string; esperado: string; previsto: string; confianca: number }>;
 };
 
 export type RelatorioLocal = {
@@ -51,7 +55,7 @@ export function embeddingLocalPadrao(): ServicoEmbedding {
   return new ServicoEmbedding('local', 'local', DIMENSOES_EMBEDDING);
 }
 
-export async function bancoDeExemplos(treino: ChamadoRotulado[], embeddings: ServicoEmbedding): Promise<BancoMemoria> {
+export async function bancoDeExemplos(treino: ChamadoRotulado[], embeddings: Embutidor): Promise<BancoMemoria> {
   const banco = new BancoMemoria();
   await banco.substituirExemplos(await carregarExemplos(treino, embeddings), IDENTIFICADOR_LOCAL);
   return banco;
@@ -63,7 +67,7 @@ export async function classificarDivisao(opcoes: {
   treino: ChamadoRotulado[];
   teste: ChamadoRotulado[];
   limiar: number;
-  embeddings?: ServicoEmbedding;
+  embeddings?: Embutidor;
   banco?: BancoMemoria;
 }): Promise<ItemAvaliado[]> {
   const embeddings = opcoes.embeddings ?? embeddingLocalPadrao();
@@ -94,8 +98,11 @@ export function dobrasPorGrupo(itens: ChamadoRotulado[], dobras = DOBRAS): Chama
   return Array.from({ length: dobras }, (_, dobra) => itens.filter((item) => dobraDoGrupo.get(item.grupo) === dobra));
 }
 
-async function vizinhosDe(treino: ChamadoRotulado[], teste: ChamadoRotulado[]): Promise<ConsultaRecuperacao[]> {
-  const embeddings = embeddingLocalPadrao();
+async function vizinhosDe(
+  treino: ChamadoRotulado[],
+  teste: ChamadoRotulado[],
+  embeddings: Embutidor,
+): Promise<ConsultaRecuperacao[]> {
   const banco = await bancoDeExemplos(treino, embeddings);
   const saida: ConsultaRecuperacao[] = [];
   for (const item of teste) {
@@ -110,7 +117,10 @@ export async function avaliarLocais(opcoes: {
   limiarPadrao: number;
   precos?: Record<string, PrecoModelo>;
   agentes?: AgenteTriagem[];
+  /** Troca o embedding por hash por outro (ver experimentos/embedding-semantico). */
+  embeddings?: Embutidor;
 }): Promise<RelatorioLocal> {
+  const embeddings = opcoes.embeddings ?? embeddingLocalPadrao();
   const treino = opcoes.dataset.filter((item) => item.split === 'treino');
   const holdout = opcoes.dataset.filter((item) => item.split === 'avaliacao');
   const dobras = dobrasPorGrupo(treino);
@@ -127,13 +137,20 @@ export async function avaliarLocais(opcoes: {
           treino: treino.filter((item) => !ids.has(item.id)),
           teste: dobra,
           limiar: opcoes.limiarPadrao,
+          embeddings,
         })),
       );
     }
     const curva = curvaDeLimiar(cruzada.map((item) => ({ confianca: item.confianca, acertou: acertou(item) })));
     const limiarCalibrado = escolherLimiar(curva, META_AUTOMACAO);
 
-    const itens = await classificarDivisao({ agente, treino, teste: holdout, limiar: opcoes.limiarPadrao });
+    const itens = await classificarDivisao({
+      agente,
+      treino,
+      teste: holdout,
+      limiar: opcoes.limiarPadrao,
+      embeddings,
+    });
     const curvaHoldout = curvaDeLimiar(itens.map((item) => ({ confianca: item.confianca, acertou: acertou(item) })));
     const ponto = curvaHoldout.find((item) => item.limiar === limiarCalibrado);
     modelos.push({
@@ -150,6 +167,21 @@ export async function avaliarLocais(opcoes: {
         ? { cobertura: ponto.cobertura, automatizados: ponto.automatizados, acuraciaAutomatizados: ponto.acuracia }
         : null,
       curvaHoldout,
+      calibracao: {
+        eceHoldout: erroDeCalibracao(itens.map((item) => ({ confianca: item.confianca, acertou: acertou(item) }))),
+        eceValidacaoCruzada: erroDeCalibracao(
+          cruzada.map((item) => ({ confianca: item.confianca, acertou: acertou(item) })),
+        ),
+      },
+      erros: itens
+        .filter((item) => !acertou(item))
+        .map((item) => ({
+          id: item.id,
+          tipo: item.tipo,
+          esperado: item.gold.categoria,
+          previsto: item.pred.categoria,
+          confianca: item.confianca,
+        })),
     });
   }
 
@@ -160,6 +192,7 @@ export async function avaliarLocais(opcoes: {
       ...(await vizinhosDe(
         treino.filter((item) => !ids.has(item.id)),
         dobra,
+        embeddings,
       )),
     );
   }
@@ -171,7 +204,7 @@ export async function avaliarLocais(opcoes: {
     metaAutomacao: META_AUTOMACAO,
     limiarPadrao: opcoes.limiarPadrao,
     recuperacao: {
-      holdout: resumirRecuperacao(await vizinhosDe(treino, holdout), EXEMPLOS_K, categoriasTreino),
+      holdout: resumirRecuperacao(await vizinhosDe(treino, holdout, embeddings), EXEMPLOS_K, categoriasTreino),
       validacaoCruzada: resumirRecuperacao(consultasCruzadas, EXEMPLOS_K, categoriasTreino),
     },
     modelos,

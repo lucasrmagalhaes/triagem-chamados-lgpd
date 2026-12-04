@@ -35,3 +35,25 @@ export function escolherLimiar(curva: PontoLimiar[], meta: number, minimoAutomat
   );
   return ponto ? ponto.limiar : null;
 }
+
+/**
+ * ECE (expected calibration error): separa os itens em faixas de confianca e mede, em media ponderada,
+ * a distancia entre a confianca declarada e o acerto observado em cada faixa. Zero quer dizer que
+ * "confianca 0,8" acerta 80% das vezes. E o numero que diz se da para confiar na confianca.
+ */
+export function erroDeCalibracao(itens: Array<{ confianca: number; acertou: boolean }>, faixas = 10): number {
+  if (itens.length === 0) return 0;
+  let erro = 0;
+  for (let faixa = 0; faixa < faixas; faixa += 1) {
+    const inicio = faixa / faixas;
+    const fim = (faixa + 1) / faixas;
+    const dentro = itens.filter(
+      (item) => item.confianca >= inicio && (item.confianca < fim || (faixa === faixas - 1 && item.confianca <= fim)),
+    );
+    if (dentro.length === 0) continue;
+    const confianca = dentro.reduce((soma, item) => soma + item.confianca, 0) / dentro.length;
+    const acerto = dentro.filter((item) => item.acertou).length / dentro.length;
+    erro += (dentro.length / itens.length) * Math.abs(confianca - acerto);
+  }
+  return erro;
+}

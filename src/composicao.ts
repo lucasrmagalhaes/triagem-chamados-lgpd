@@ -5,7 +5,7 @@ import type { AgenteTriagem, ExemploSimilar } from './agente/tipos';
 import { classificarComSdk } from './agente/sdk';
 import { carregarConfig, identificadorEmbedding, type ConfigApp } from './config';
 import { lerDataset } from './dataset/ler';
-import { ServicoEmbedding } from './embeddings/servico';
+import { type Embutidor, ServicoEmbedding } from './embeddings/servico';
 import { mascararTexto } from './mascaramento/mascaramento';
 import { BancoMemoria } from './persistencia/memoria';
 import { BancoPostgres } from './persistencia/postgres';
@@ -54,7 +54,7 @@ export async function carregarExemplos(
     prioridade: ExemploGravado['prioridade'];
     fila: ExemploGravado['fila'];
   }>,
-  embeddings: ServicoEmbedding,
+  embeddings: Embutidor,
 ): Promise<ExemploGravado[]> {
   const mascarados = itens.map((item) => ({ ...item, textoMascarado: mascararTexto(item.texto).texto }));
   const vetores = await embeddings.embedMuitos(mascarados.map((item) => item.textoMascarado));
