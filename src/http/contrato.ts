@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { esquemaCriarChamado, esquemaDecisao } from '../dominio/esquema';
 import { CATEGORIAS, FILA_REVISAO, FILAS_MODELO, PRIORIDADES } from '../dominio/taxonomia';
 import { TIPOS_PII } from '../mascaramento/mascaramento';
+import { MOTIVOS_REVISAO } from '../persistencia/tipos';
 
 /**
  * Contrato das respostas. Os mesmos esquemas geram o /openapi.json e validam, nos testes,
@@ -28,6 +29,7 @@ export const esquemaChamadoResposta = z.strictObject({
   tokensSaida: z.number().int().min(0),
   latenciaMs: z.number().min(0),
   status: z.enum(['classificado', 'revisao', 'decidido']),
+  motivosRevisao: z.array(z.enum(MOTIVOS_REVISAO)),
   decisaoHumana: z
     .strictObject({
       categoria: z.enum(CATEGORIAS),

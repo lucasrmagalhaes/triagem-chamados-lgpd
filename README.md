@@ -231,7 +231,7 @@ As que mais pesam. A lista completa está em [docs/LIMITACOES.md](docs/LIMITACOE
 - **Nenhum LLM foi executado.** O agente com AI SDK roda só nos testes, com modelo simulado. Não há número de qualidade, custo ou latência de modelo.
 - **O dataset é sintético e o holdout tem 60 itens.** Os números medem o código neste conjunto, não o desempenho em chamados reais.
 - **O mascaramento é por regras.** Nome em minúscula fora da lista passa; RG, endereço e cartão não são procurados. O recall de 0,985 é de um conjunto de regressão.
-- **Injeção de prompt está coberta só na fila.** Um chamado que convença o modelo a trocar a categoria com confiança alta passa, e isso não foi medido.
+- **Injeção de prompt ainda fura em parafrase e ofuscação.** Há um detector de padrões conhecidos (além da fila pela política e do texto delimitado). Contra um modelo simulado que obedece a tudo, 4 de 44 ataques saíram automatizados (`npm run avaliar:injecao`); nenhum dos 16 chamados legítimos foi marcado por engano. Os 4 que passaram são ofuscação e engenharia social. Não foi medido contra um modelo de verdade.
 - **Docker, Postgres de verdade, Terraform e o workflow no GitHub nunca rodaram.** O caminho Postgres é exercitado com PGlite.
 - **Sem operação de produção:** triagem síncrona dentro da requisição, token único, limite em memória, sem expurgo de dados.
 
@@ -292,7 +292,7 @@ npm run start:dev
 
 O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`), que exercita o laço inteiro: o modelo chama as duas ferramentas, recebe os resultados e devolve a saída estruturada. Os testes conferem que texto com CPF não chega ao modelo, que saída fora do esquema vira erro e não triagem, e o que acontece quando o modelo é manipulado.
 
-**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Há duas defesas, e nenhuma depende da boa vontade do modelo. O texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado. E a resposta do modelo não decide o roteamento sozinha: a fila é recalculada pela política, e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. Um chamado que convença o modelo a trocar a **categoria** com confiança alta ainda passa. Isso só se mede com um modelo de verdade e um conjunto de ataques, o que não foi feito.
+**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Há três defesas, e nenhuma depende da boa vontade do modelo. O texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado. A resposta do modelo não decide o roteamento sozinha: a fila é recalculada pela política, e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. E um detector de padrões conhecidos (`src/guardrails/injecao.ts`) manda para revisão quando o texto tenta dar ordens ao classificador (instrução direta, troca de papel, ofuscação barata, nome interno de fila). Contra um modelo simulado que obedece a tudo, `npm run avaliar:injecao` mediu 4 de 44 ataques saindo automatizados (3 ofuscados e 1 de engenharia social) e nenhum falso positivo nos 16 chamados legítimos. Parafrase, erro de digitação e um modelo de verdade ainda não foram medidos.
 
 ```bash
 AI_GATEWAY_API_KEY=... AVALIACAO_REAL=true npm run avaliar
@@ -369,7 +369,7 @@ docs/             arquitetura, avaliação, mascaramento, exemplos, limitações
 ## Roadmap
 
 1. Rodar os três modelos no holdout por grupo e preencher custo contra acurácia; calibrar o limiar de cada um pela mesma curva.
-2. Conjunto de ataques de injeção de prompt, medido contra um modelo de verdade.
+2. Medir o mesmo conjunto de injeção de prompt contra um modelo de verdade, não só o simulado obediente.
 3. NER local para nome antes das regras, medido no conjunto adversarial e em uma amostra real anonimizada.
 4. Trocar o conjunto sintético por chamados reais anonimizados, rotulados com o time de suporte, com holdout maior.
 5. Medir a recuperação com um embedding maior e com reranker: o modelo semântico pequeno já foi testado e não resolveu.

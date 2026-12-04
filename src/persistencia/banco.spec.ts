@@ -33,6 +33,7 @@ function chamado(parcial: Partial<RegistroChamado> = {}): RegistroChamado {
     tokensSaida: 7,
     latenciaMs: 3,
     status: 'revisao',
+    motivosRevisao: [],
     decisaoHumana: null,
     criadoEm: agora,
     atualizadoEm: agora,

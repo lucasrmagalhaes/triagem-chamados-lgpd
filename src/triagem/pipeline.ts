@@ -4,7 +4,8 @@ import { filaPorPolitica } from '../agente/politica';
 import { EXEMPLOS_K, FILA_REVISAO, type FilaEfetiva, type FilaModelo } from '../dominio/taxonomia';
 import type { Embutidor } from '../embeddings/servico';
 import { assertSemPii, mascararTexto, type TipoPii } from '../mascaramento/mascaramento';
-import type { Banco, RegistroChamado } from '../persistencia/tipos';
+import { detectarInjecao, type SinalInjecao } from '../guardrails/injecao';
+import type { Banco, MotivoRevisao, RegistroChamado } from '../persistencia/tipos';
 
 export type DecisaoTriagem = {
   hashOriginal: string;
@@ -20,6 +21,9 @@ export type DecisaoTriagem = {
   confianca: number;
   limiar: number;
   revisaoHumana: boolean;
+  motivosRevisao: MotivoRevisao[];
+  /** Frases do chamado que tentam dar ordens ao classificador. Qualquer sinal manda para revisao. */
+  sinaisInjecao: SinalInjecao[];
   justificativa: string;
   modelo: string;
   exemplosUsados: string[];
@@ -35,6 +39,7 @@ export class PipelineTriagem {
     private readonly agente: AgenteTriagem,
     private readonly limiar: number,
     private readonly segredoHash?: string,
+    private readonly opcoes: { guardrailInjecao?: boolean } = {},
   ) {}
 
   hash(texto: string): string {
@@ -53,7 +58,12 @@ export class PipelineTriagem {
     // Um modelo confuso, ou um chamado escrito para manipular o modelo, nao escolhe a fila sozinho.
     const filaPrevista = filaPorPolitica(resultado.categoria, mascara.texto, resultado.prioridade);
     const filaDivergente = resultado.fila !== filaPrevista;
-    const revisaoHumana = resultado.confianca < this.limiar || filaDivergente;
+    const sinaisInjecao = this.opcoes.guardrailInjecao === false ? [] : detectarInjecao(mascara.texto);
+    const motivosRevisao: MotivoRevisao[] = [];
+    if (resultado.confianca < this.limiar) motivosRevisao.push('confianca_baixa');
+    if (filaDivergente) motivosRevisao.push('fila_divergente');
+    if (sinaisInjecao.length > 0) motivosRevisao.push('sinal_de_injecao');
+    const revisaoHumana = motivosRevisao.length > 0;
     return {
       hashOriginal: this.hash(texto),
       textoMascarado: mascara.texto,
@@ -67,6 +77,8 @@ export class PipelineTriagem {
       confianca: resultado.confianca,
       limiar: this.limiar,
       revisaoHumana,
+      motivosRevisao,
+      sinaisInjecao,
       justificativa: mascararTexto(resultado.justificativa).texto,
       modelo: resultado.modelo,
       exemplosUsados: resultado.exemplosUsados,
@@ -147,6 +159,7 @@ export class TriagemService {
       tokensSaida: decisao.tokensSaida,
       latenciaMs: decisao.latenciaMs,
       status: decisao.revisaoHumana ? 'revisao' : 'classificado',
+      motivosRevisao: decisao.motivosRevisao,
       decisaoHumana: null,
       criadoEm: agora,
       atualizadoEm: agora,
@@ -164,6 +177,8 @@ export class TriagemService {
         filaEfetiva: registro.filaEfetiva,
         filaDoAgente: decisao.filaDoAgente,
         filaDivergente: decisao.filaDivergente,
+        motivosRevisao: decisao.motivosRevisao,
+        sinaisInjecao: decisao.sinaisInjecao,
         confianca: registro.confianca,
         limiar: registro.limiar,
         tiposPii: registro.tiposPii,

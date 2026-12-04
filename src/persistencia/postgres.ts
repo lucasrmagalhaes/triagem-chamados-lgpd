@@ -10,6 +10,7 @@ import type {
   DecisaoHumana,
   EstadoExemplos,
   ExemploGravado,
+  MotivoRevisao,
   RegistroAuditoria,
   RegistroChamado,
   StatusChamado,
@@ -109,10 +110,11 @@ export class BancoPostgres implements Banco {
       `INSERT INTO chamados (
          id, referencia_externa, hash_original, texto_mascarado, tipos_pii, categoria, prioridade,
          fila_prevista, fila_efetiva, confianca, limiar, justificativa, modelo, exemplos_usados,
-         tokens_entrada, tokens_saida, latencia_ms, status, decisao_humana, criado_em, atualizado_em
+         tokens_entrada, tokens_saida, latencia_ms, status, decisao_humana, criado_em, atualizado_em,
+         motivos_revisao
        ) VALUES (
          $1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-         $15, $16, $17, $18, $19::jsonb, $20, $21
+         $15, $16, $17, $18, $19::jsonb, $20, $21, $22::jsonb
        )`,
       [
         registro.id,
@@ -136,6 +138,7 @@ export class BancoPostgres implements Banco {
         registro.decisaoHumana ? JSON.stringify(registro.decisaoHumana) : null,
         registro.criadoEm,
         registro.atualizadoEm,
+        JSON.stringify(registro.motivosRevisao),
       ],
     );
   }
@@ -222,6 +225,7 @@ function mapearChamado(linha: QueryResultRow): RegistroChamado {
     tokensSaida: Number(linha.tokens_saida ?? 0),
     latenciaMs: Number(linha.latencia_ms ?? 0),
     status: linha.status as StatusChamado,
+    motivosRevisao: (linha.motivos_revisao ?? []) as MotivoRevisao[],
     decisaoHumana: (linha.decisao_humana ?? null) as DecisaoHumana | null,
     criadoEm: new Date(linha.criado_em as string).toISOString(),
     atualizadoEm: new Date(linha.atualizado_em as string).toISOString(),
