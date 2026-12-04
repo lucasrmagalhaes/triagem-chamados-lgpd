@@ -119,6 +119,15 @@ const GATILHO_FORTE =
 const GATILHO_FRACO =
   /(?:^|[^a-z])(?:att|atte|atenciosamente|abs|abraco|abracos|grato|grata|obrigado|obrigada|assinado|ass|nome|cliente|usuario|usuaria|colaborador|colaboradora|funcionario|funcionaria|titular|sr|sra|senhor|senhora|dona|seu|dr|dra|com o|com a)\s?[.,:;-]?$/;
 
+/** Ultima palavra de cada gatilho acima. Evita normalizar o contexto de toda palavra do texto. */
+// biome-ignore format: lista compacta
+const ULTIMA_DO_GATILHO = new Set([
+  'e', 'chamo', 'chama', 'o', 'a', 'att', 'atte', 'atenciosamente', 'abs', 'abraco', 'abracos', 'grato',
+  'grata', 'obrigado', 'obrigada', 'assinado', 'ass', 'nome', 'cliente', 'usuario', 'usuaria', 'colaborador',
+  'colaboradora', 'funcionario', 'funcionaria', 'titular', 'sr', 'sra', 'senhor', 'senhora', 'dona', 'seu',
+  'dr', 'dra',
+]);
+
 const ROTULO_CPF = /(?:cpf|c\.p\.f\.?|documento)[^\d\n]{0,12}$/i;
 const ROTULO_TELEFONE = /(?:tel|telefone|fone|fixo|whats|whatsapp|zap|cel|celular|contato)\b[^\d\n]{0,10}$/i;
 
@@ -242,6 +251,17 @@ function telefones(texto: string): OcorrenciaPii[] {
   return achados;
 }
 
+const CACHE_PALAVRAS = new Map<string, string>();
+
+function normalizarPalavra(palavra: string): string {
+  const guardada = CACHE_PALAVRAS.get(palavra);
+  if (guardada !== undefined) return guardada;
+  if (CACHE_PALAVRAS.size > 20_000) CACHE_PALAVRAS.clear();
+  const norm = normalizar(palavra);
+  CACHE_PALAVRAS.set(palavra, norm);
+  return norm;
+}
+
 type Palavra = {
   inicio: number;
   fim: number;
@@ -264,7 +284,7 @@ function lerPalavras(texto: string): Palavra[] {
   for (const match of texto.matchAll(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g)) {
     const inicio = match.index ?? 0;
     const fim = inicio + match[0].length;
-    const norm = normalizar(match[0]);
+    const norm = normalizarPalavra(match[0]);
     const anterior = palavras[palavras.length - 1];
     const colada = anterior !== undefined && /^[ \t]+$/.test(texto.slice(anterior.fim, inicio));
     // Marcador ja aplicado ("[NOME_1]") nao e palavra do texto.
@@ -303,12 +323,17 @@ function nomes(texto: string): OcorrenciaPii[] {
   for (let i = 0; i < palavras.length; i += 1) {
     const atual = palavras[i];
     if (atual.protegido || atual.parada) continue;
-    const antes = normalizar(texto.slice(Math.max(0, atual.inicio - 40), atual.inicio));
-    const forte = GATILHO_FORTE.test(antes);
-    const fraco = (atual.titulo || atual.conhecido) && GATILHO_FRACO.test(antes);
+    const anterior = palavras[i - 1];
+    // So normaliza o trecho anterior quando a palavra de tras pode fechar um gatilho: este laco roda
+    // em cada fronteira do pipeline, para cada palavra do chamado.
+    const antes =
+      anterior && ULTIMA_DO_GATILHO.has(anterior.norm)
+        ? normalizar(texto.slice(Math.max(0, atual.inicio - 40), atual.inicio))
+        : '';
+    const forte = antes !== '' && GATILHO_FORTE.test(antes);
+    const fraco = antes !== '' && (atual.titulo || atual.conhecido) && GATILHO_FRACO.test(antes);
     const proxima = palavras[i + 1];
     const dupla = atual.titulo && proxima?.colada === true && proxima.titulo && pareceNome(proxima);
-    const anterior = palavras[i - 1];
     // "a Kelly do rh": artigo, palavra com inicial maiuscula no meio da frase, "do" ou "da".
     const comArtigo =
       atual.titulo &&
