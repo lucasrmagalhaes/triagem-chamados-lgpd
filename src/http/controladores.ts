@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { esquemaCriarChamado, esquemaDecisao, esquemaId } from '../dominio/esquema';
+import { documentoOpenApi } from './contrato';
 import { Publico } from './guardas';
 import { TriagemService } from '../triagem/pipeline';
 
@@ -51,6 +54,27 @@ export class SaudeController {
   @Get()
   saude() {
     return this.triagem.descrever();
+  }
+}
+
+/** Contrato da API, gerado dos mesmos esquemas Zod que validam as requisicoes. Sem dado nenhum: publico. */
+@Publico()
+@Controller('openapi.json')
+export class ContratoController {
+  private readonly documento = documentoOpenApi(versaoDoPacote());
+
+  @Get()
+  obter() {
+    return this.documento;
+  }
+}
+
+function versaoDoPacote(): string {
+  try {
+    const pacote = JSON.parse(readFileSync(path.join(__dirname, '../../package.json'), 'utf8')) as { version?: string };
+    return pacote.version ?? '0.0.0';
+  } catch {
+    return '0.0.0';
   }
 }
 

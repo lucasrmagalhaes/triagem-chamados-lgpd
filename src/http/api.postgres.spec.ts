@@ -6,6 +6,7 @@ import { lerDataset } from '../dataset/ler';
 import { IDENTIFICADOR_EMBEDDING_LOCAL } from '../embeddings/local';
 import { ServicoEmbedding } from '../embeddings/servico';
 import { BancoPostgres } from '../persistencia/postgres';
+import { esquemaChamadoResposta, esquemaEventoAuditoria } from './contrato';
 
 describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
   let url: string;
@@ -63,9 +64,12 @@ describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
     try {
       const guardado = await (await fetch(`${segunda.base}/chamados/${id}`)).json();
       expect(guardado.referenciaExterna).toBe('HD-77');
+      // O que volta do Postgres obedece ao mesmo contrato publicado em /openapi.json.
+      esquemaChamadoResposta.parse(guardado);
       expect(JSON.stringify(guardado)).not.toMatch(/529|982|247/);
       const eventos = await (await fetch(`${segunda.base}/auditoria?chamadoId=${id}`)).json();
       expect(eventos).toHaveLength(1);
+      esquemaEventoAuditoria.parse(eventos[0]);
       expect(JSON.stringify(eventos)).not.toMatch(/529|982|247/);
 
       if (guardado.status === 'revisao') {

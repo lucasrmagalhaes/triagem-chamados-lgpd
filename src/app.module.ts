@@ -1,7 +1,13 @@
 import { Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { type Aplicacao, comporAplicacao } from './composicao';
-import { AuditoriaController, ChamadosController, RevisaoController, SaudeController } from './http/controladores';
+import {
+  AuditoriaController,
+  ChamadosController,
+  ContratoController,
+  RevisaoController,
+  SaudeController,
+} from './http/controladores';
 import { GuardaLimite, GuardaToken } from './http/guardas';
 import { encerrarObservabilidade } from './observabilidade/langfuse';
 import { TriagemService } from './triagem/pipeline';
@@ -9,7 +15,7 @@ import { TriagemService } from './triagem/pipeline';
 export const APLICACAO = Symbol('APLICACAO');
 
 @Module({
-  controllers: [ChamadosController, RevisaoController, AuditoriaController, SaudeController],
+  controllers: [ChamadosController, RevisaoController, AuditoriaController, SaudeController, ContratoController],
   providers: [
     {
       provide: APLICACAO,
