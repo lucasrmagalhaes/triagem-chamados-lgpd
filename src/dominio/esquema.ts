@@ -41,6 +41,8 @@ export const esquemaRotulo = z.object({
   fila: z.enum(FILAS_MODELO),
   ambiguo: z.boolean(),
   tipo: z.enum(TIPOS_AMOSTRA),
+  /** Identificador da frase-base. Itens do mesmo grupo nunca ficam em splits diferentes. */
+  grupo: z.string().min(1),
   split: z.enum(SPLITS),
 });
 
