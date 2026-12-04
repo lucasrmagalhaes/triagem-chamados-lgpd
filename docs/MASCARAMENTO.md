@@ -1,0 +1,125 @@
+# Mascaramento de dados pessoais
+
+O que o detector faz, como foi medido e onde ele falha. A decisão de mascarar antes do modelo está no [ADR 0001](adr/0001-lgpd-mascaramento-e-revisao.md).
+
+## Como funciona
+
+O detector (`src/mascaramento/mascaramento.ts`) não usa modelo. Ele junta:
+
+- **CPF**: com pontuação canônica sempre; com espaços, barra ou só dígitos quando o dígito verificador fecha ou a palavra "cpf" vem antes. Um pedido de 11 dígitos continua no texto.
+- **Telefone**: DDD válido com celular ou fixo, com espaço, ponto, hífen, parênteses ou `+55`; celular sem DDD; fixo sem DDD só depois de rótulo ("telefone:", "zap").
+- **Email**: formato comum, com espaço em volta do `@` ou escrito "arroba".
+- **Nome**: lista de nomes e sobrenomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura ("Att,", "Atenciosamente"), rótulo ("cliente", "sr.", "dona"), sequência de palavras com inicial maiúscula e sobrenome colado em nome conhecido. Lugares ("São Paulo", "porto de Santos") e papéis ("sou o responsável") ficam de fora.
+
+A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exemplos, prompt, ferramenta do agente). Ela protege contra um caminho de código que esqueça de mascarar; **não** protege contra um formato que o detector não conhece.
+
+O marcador é numerado por tipo, na ordem em que aparece (`[CPF_1]`, `[CPF_2]`), e o mesmo valor repetido recebe o mesmo número. O classificador ainda enxerga que há um CPF e que são duas pessoas diferentes, sem enxergar o dado.
+
+Mascarar duas vezes dá o mesmo resultado: um teste confere a idempotência nos 377 textos dos dois conjuntos de dados.
+
+## Exemplos
+
+Saídas reais do detector para casos de `dataset/pii-adversarial.jsonl` (o id está na primeira coluna). Todos os dados são inventados.
+
+| caso | entrada | saída |
+| --- | --- | --- |
+| pii-003 | `segue o cpf: 529 982 247 25 pra liberar o acesso` | `segue o cpf: [CPF_1] pra liberar o acesso` |
+| pii-012 | `cpf 529.982.247/25 digitado com barra` | `cpf [CPF_1] digitado com barra` |
+| pii-014 | `dois titulares: 529.982.247-25 e 111.444.777-35` | `dois titulares: [CPF_1] e [CPF_2]` |
+| pii-019 | `whats 51.99876.5432 pra retorno` | `whats [TELEFONE_1] pra retorno` |
+| pii-026 | `telefone: 3333-4444` | `telefone: [TELEFONE_1]` |
+| pii-037 | `meu email e joana.prado arroba exemplo.com` | `meu email e [EMAIL_1]` |
+| pii-039 | `aqui e o joao almeida, a senha nao aceita` | `aqui e o [NOME_1], a senha nao aceita` |
+| pii-048 | `dona Marlene nao recebeu a nota fiscal` | `dona [NOME_1] nao recebeu a nota fiscal` |
+| pii-050 | `CLIENTE MARIA APARECIDA DA SILVA RECLAMOU DO ATRASO` | `CLIENTE [NOME_1] RECLAMOU DO ATRASO` |
+| pii-059 | `Oi, sou o Wellington Nascimento, cpf 529 982 247 25, tel 51 99876.5432, email w.nascimento@exemplo.com. O boleto nao baixou.` | `Oi, sou o [NOME_1], cpf [CPF_1], tel [TELEFONE_1], email [EMAIL_1]. O boleto nao baixou.` |
+
+O que precisa **continuar** no texto, porque o classificador depende disso:
+
+| caso | entrada | saída |
+| --- | --- | --- |
+| pii-061 | `a loja de São Paulo esta sem sistema` | igual |
+| pii-064 | `pedido 1234567890123 nao aparece no rastreio` | igual |
+| pii-066 | `cnpj 12.345.678/0001-90 com razao social errada` | igual |
+| pii-068 | `o boleto de 1.234,56 venceu dia 10/12/2026` | igual |
+| pii-070 | `sou o responsavel pela loja e o caixa travou` | igual |
+| pii-075 | `aqui e da loja 12, o romaneio 4455 6677 nao fecha` | igual |
+| pii-076 | `a transportadora Rapido Sul atrasou a coleta` | igual |
+
+E o caso do conjunto que vaza:
+
+| caso | entrada | saída |
+| --- | --- | --- |
+| pii-051 | `quem abriu foi o estagiario novo, o kevin` | igual: o nome passa |
+
+## Medição
+
+`dataset/pii-adversarial.jsonl` tem 77 casos escritos à mão, com formatos que o gerador do dataset principal não produz, e 17 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
+
+| tipo | antes | depois |
+| --- | --- | --- |
+| CPF | 0,500 (8/16) | 1,000 (16/16) |
+| email | 0,778 (7/9) | 1,000 (9/9) |
+| telefone | 0,368 (7/19) | 1,000 (19/19) |
+| nome | 0,182 (4/22) | 0,955 (21/22) |
+| **recall total** | **0,394 (26/66)** | **0,985 (65/66)** |
+| trechos legítimos preservados | 77/81 | 81/81 |
+
+Reproduzir: `npm run avaliar:pii` (resultado em `eval/resultados/pii.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII").
+
+**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 77 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
+
+Saída real de `npm run avaliar:pii`:
+
+```text
+cpf       recall=1.000 (16/16)
+email     recall=1.000 (9/9)
+telefone  recall=1.000 (19/19)
+nome      recall=0.955 (21/22)
+total     recall=0.985 (65/66)
+preservar recall=1.000 (81/81)
+vazou   pii-051 nome: "quem abriu foi o estagiario novo, o kevin"
+```
+
+O script lista cada vazamento e cada trecho apagado por engano, com o id do caso. Os testes travam os dois números: o recall não pode cair e a lista de vazamentos tem que ser exatamente a conhecida.
+
+## O guardrail
+
+`assertSemPii` roda o mesmo detector sobre o texto que está prestes a cruzar uma fronteira e lança um erro 422 se achar alguma coisa. Ele é chamado:
+
+- no pipeline, logo depois do mascaramento e sobre cada exemplo recuperado;
+- dentro do embedding (`embed` e `embedMuitos`);
+- no agente com LLM: sobre o texto, sobre os exemplos, sobre o prompt montado e sobre a consulta que o modelo escreve para a ferramenta `buscar_exemplos`.
+
+O que ele compra é barato e limitado: se alguém criar um caminho de código que mande texto sem mascarar, a chamada falha em vez de vazar. Ele **não** amplia a cobertura, porque usa as mesmas regras. Quando dispara na API, a resposta é 422 e a auditoria grava o evento `bloqueio_pii` com o hash e os tipos, sem o texto.
+
+## Limites
+
+Passam sem máscara (saídas reais):
+
+| entrada | saída | por quê |
+| --- | --- | --- |
+| `quem abriu foi o kevin` | igual | nome em minúscula, fora da lista e sem frase de apresentação |
+| `Kelly pediu acesso ao modulo de ponto` | igual | nome isolado com maiúscula, sem rótulo nem "do/da" depois |
+| `meu rg e 12.345.678-9 e moro na rua das Flores, 120, apto 31` | igual | RG e endereço: o detector não procura |
+| `nasci em 03/05/1990, cartao 4111 1111 1111 1111` | igual | data de nascimento e número de cartão: o detector não procura |
+| `chave pix 123e4567-e89b-12d3-a456-426614174000` | igual | chave Pix aleatória: o detector não procura |
+
+Falsos positivos, que mudam o texto que o classificador lê:
+
+| entrada | saída | por quê |
+| --- | --- | --- |
+| `a promocao da Black Friday nao entrou no sistema` | `a promocao da [NOME_1] nao entrou no sistema` | duas palavras com maiúscula viram nome |
+| `pedido da Casas Bahia voltou` | `pedido da [NOME_1] voltou` | idem |
+| `pedido 123 456 789 09 nao chegou` | `pedido [CPF_1] nao chegou` | número com espaços cujo dígito verificador fecha por coincidência |
+| `nota 11 3456-7890 sem xml` | `nota [TELEFONE_1] sem xml` | 10 dígitos com separador e DDD válido |
+
+Os dois lados são uma escolha: com LGPD no nome, o detector erra para o lado de mascarar demais. O custo é o classificador perder uma palavra de vez em quando.
+
+Outros pontos:
+
+- O `hashOriginal` sem `HASH_SEGREDO` é um SHA-256 puro de um texto curto: quem lê o banco consegue testar CPFs candidatos contra ele. Fora da máquina local, defina o segredo.
+- O conjunto adversarial foi escrito por quem corrigiu o detector. Ele mede regressão, não o recall em chamados reais.
+- Mascarar não é anonimizar. O texto mascarado ainda pode identificar alguém pelo contexto ("o gerente da filial de Pelotas que entrou ontem").
+
+O caminho de produção para nome é um modelo de NER rodando localmente, antes do provedor. O detector por regras fica como segunda camada e como guardrail.
