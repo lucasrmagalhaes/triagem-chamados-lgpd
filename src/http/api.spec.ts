@@ -1,37 +1,6 @@
-import { NestFactory } from '@nestjs/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../app.module';
+import { postar, subir } from '../../test/api';
 import { hashTexto } from '../triagem/pipeline';
-import { FiltroErros } from './filtro';
-
-const VARIAVEIS = [
-  'DATABASE_URL',
-  'AI_GATEWAY_API_KEY',
-  'LANGFUSE_PUBLIC_KEY',
-  'LANGFUSE_SECRET_KEY',
-  'API_TOKEN',
-  'HASH_SEGREDO',
-  'LIMITE_REQUISICOES_POR_MINUTO',
-];
-
-async function subir(env: Record<string, string> = {}): Promise<{ base: string; fechar: () => Promise<void> }> {
-  for (const chave of VARIAVEIS) delete process.env[chave];
-  process.env.FORCAR_HEURISTICA = 'true';
-  process.env.USAR_EMBEDDING_GATEWAY = 'false';
-  Object.assign(process.env, env);
-  const app = await NestFactory.create(AppModule, { logger: false });
-  app.useGlobalFilters(new FiltroErros());
-  await app.listen(0);
-  return { base: await app.getUrl(), fechar: () => app.close() };
-}
-
-function postar(url: string, corpo: unknown, cabecalhos: Record<string, string> = {}): Promise<Response> {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...cabecalhos },
-    body: JSON.stringify(corpo),
-  });
-}
 
 const TEXTO_REVISAO = 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 390.533.447-05';
 const DECISAO = { categoria: 'acesso', prioridade: 'alta', fila: 'fila_acessos' };

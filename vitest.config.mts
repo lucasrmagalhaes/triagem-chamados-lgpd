@@ -12,6 +12,8 @@ export default defineConfig({
       include: ['src/**/*.ts'],
       exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/dataset/frases.ts'],
       reporter: ['text-summary', 'text'],
+      // Piso abaixo do medido (cerca de 90% de linhas), para a cobertura nao cair sem alguem notar.
+      thresholds: { statements: 85, branches: 75, functions: 85, lines: 85 },
     },
   },
 });

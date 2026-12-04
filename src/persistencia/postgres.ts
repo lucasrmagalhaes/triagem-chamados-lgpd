@@ -15,23 +15,11 @@ import type {
   StatusChamado,
 } from './tipos';
 
-type Linhas<T> = { rows: T[] };
-
-/** Parte do `pg.Pool` que este repositorio usa. Os testes entram com o PGlite por esta interface. */
-export interface ClienteSql {
-  query<T extends QueryResultRow = QueryResultRow>(sql: string, valores?: unknown[]): Promise<Linhas<T>>;
-  connect(): Promise<{
-    query(sql: string, valores?: unknown[]): Promise<unknown>;
-    release(): void;
-  }>;
-  end(): Promise<void>;
-}
-
 export class BancoPostgres implements Banco {
   estadoExemplos: EstadoExemplos = 'vazio';
   identificadorEmbedding = '';
 
-  constructor(private readonly pool: ClienteSql) {}
+  constructor(private readonly pool: Pool) {}
 
   static async conectar(
     databaseUrl: string,
@@ -42,11 +30,6 @@ export class BancoPostgres implements Banco {
       connectionString: databaseUrl,
       ssl: opcoes.ssl ? { rejectUnauthorized: true } : undefined,
     });
-    return BancoPostgres.iniciar(pool, identificadorEsperado);
-  }
-
-  /** Aplica a migracao e le o estado dos exemplos. Aceita qualquer cliente com a interface minima do pool. */
-  static async iniciar(pool: ClienteSql, identificadorEsperado: string): Promise<BancoPostgres> {
     const banco = new BancoPostgres(pool);
     const sql = readFileSync(path.join(process.cwd(), 'sql/migracao.sql'), 'utf8');
     await pool.query(sql);
@@ -190,11 +173,15 @@ export class BancoPostgres implements Banco {
   }
 
   async listarAuditoria(chamadoId: string | undefined, limite: number): Promise<RegistroAuditoria[]> {
+    // Os `limite` eventos mais recentes, devolvidos em ordem cronologica (igual ao banco em memoria).
     const { rows } = await this.pool.query(
-      `SELECT * FROM auditoria
-       WHERE ($1::uuid IS NULL OR chamado_id = $1::uuid)
-       ORDER BY criado_em ASC
-       LIMIT $2`,
+      `SELECT * FROM (
+         SELECT * FROM auditoria
+         WHERE ($1::uuid IS NULL OR chamado_id = $1::uuid)
+         ORDER BY criado_em DESC
+         LIMIT $2
+       ) recentes
+       ORDER BY criado_em ASC`,
       [chamadoId ?? null, limite],
     );
     return rows.map((linha) => ({
