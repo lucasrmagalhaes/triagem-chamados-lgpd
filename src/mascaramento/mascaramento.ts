@@ -30,6 +30,7 @@ const PRIORIDADE_TIPO: Record<TipoPii, number> = {
   nome: 1,
 };
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const DDDS = new Set([
   '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '24', '27', '28',
   '31', '32', '33', '34', '35', '37', '38', '41', '42', '43', '44', '45', '46', '47',
@@ -38,38 +39,97 @@ const DDDS = new Set([
   '88', '89', '91', '92', '93', '94', '95', '96', '97', '98', '99',
 ]);
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const PRIMEIROS = [
-  'ana', 'maria', 'joao', 'joão', 'jose', 'josé', 'pedro', 'paulo', 'carlos', 'marcos',
-  'lucas', 'gabriel', 'rafael', 'felipe', 'bruno', 'diego', 'andre', 'andré', 'rodrigo',
-  'fernando', 'ricardo', 'eduardo', 'gustavo', 'camila', 'juliana', 'fernanda', 'patricia',
-  'patrícia', 'amanda', 'bruna', 'larissa', 'beatriz', 'leticia', 'letícia', 'aline',
-  'renata', 'vanessa', 'tatiane', 'simone', 'adriana', 'claudia', 'cláudia', 'mariana',
-  'carolina', 'bianca', 'daniela', 'zuleica',
+  'ana', 'maria', 'joao', 'jose', 'pedro', 'paulo', 'carlos', 'marcos', 'lucas', 'gabriel', 'rafael',
+  'felipe', 'bruno', 'diego', 'andre', 'rodrigo', 'fernando', 'ricardo', 'eduardo', 'gustavo', 'camila',
+  'juliana', 'fernanda', 'patricia', 'amanda', 'bruna', 'larissa', 'beatriz', 'leticia', 'aline', 'renata',
+  'vanessa', 'tatiane', 'simone', 'adriana', 'claudia', 'mariana', 'carolina', 'bianca', 'daniela', 'zuleica',
+  'antonio', 'francisco', 'luiz', 'luis', 'marcelo', 'manoel', 'manuel', 'raimundo', 'sebastiao', 'daniel',
+  'marcio', 'geraldo', 'roberto', 'edson', 'sergio', 'fabio', 'leandro', 'tiago', 'thiago', 'vitor', 'victor',
+  'matheus', 'mateus', 'guilherme', 'leonardo', 'henrique', 'igor', 'vinicius', 'alexandre', 'anderson',
+  'wagner', 'wesley', 'william', 'julio', 'renato', 'mauricio', 'cristiano', 'douglas', 'jorge', 'joaquim',
+  'miguel', 'arthur', 'artur', 'davi', 'bernardo', 'heitor', 'samuel', 'otavio', 'francisca', 'antonia',
+  'marcia', 'sandra', 'luciana', 'cristiane', 'cristina', 'elaine', 'eliane', 'rosana', 'lucia', 'sonia',
+  'regina', 'raquel', 'natalia', 'priscila', 'sabrina', 'viviane', 'michele', 'debora', 'monica', 'andrea',
+  'andreia', 'paula', 'carla', 'isabela', 'isabella', 'julia', 'sofia', 'alice', 'laura', 'helena',
+  'valentina', 'luana', 'gabriela', 'rafaela', 'thais', 'jaqueline', 'aparecida', 'tereza', 'teresa',
+  'fatima', 'silvia', 'denise', 'karina', 'luiza', 'luisa', 'jessica',
 ];
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const SOBRENOMES = [
-  'silva', 'santos', 'oliveira', 'souza', 'ferreira', 'rodrigues', 'almeida', 'pereira',
-  'barbosa', 'gomes', 'ribeiro', 'carvalho', 'araujo', 'araújo', 'martins', 'teixeira',
-  'moreira', 'pires',
+  'silva', 'santos', 'oliveira', 'souza', 'ferreira', 'rodrigues', 'almeida', 'pereira', 'barbosa', 'gomes',
+  'ribeiro', 'carvalho', 'araujo', 'martins', 'teixeira', 'moreira', 'pires', 'lopes', 'mendes', 'nunes',
+  'cardoso', 'rezende', 'resende', 'vieira', 'monteiro', 'moura', 'cavalcanti', 'cavalcante', 'batista',
+  'freitas', 'fernandes', 'soares', 'correia', 'correa', 'medeiros', 'azevedo', 'miranda', 'andrade',
+  'tavares', 'macedo', 'bezerra', 'siqueira', 'figueiredo', 'vasconcelos', 'xavier', 'borges', 'nogueira',
+  'marques', 'machado', 'barros', 'farias',
 ];
 
-const NOMES = [...PRIMEIROS, ...SOBRENOMES].sort((a, b) => b.length - a.length);
-const NOMES_NORM = new Set(NOMES.map((nome) => normalizar(nome)));
-
-const PARADA_NOME = new Set([
-  'no', 'na', 'do', 'da', 'de', 'dos', 'das', 'que', 'pra', 'pro', 'com', 'um', 'uma',
-  'meu', 'minha', 'sistema', 'porque', 'pq', 'nao', 'não', 'o', 'a', 'os', 'as', 'em',
-  'por', 'para', 'se', 'ja', 'já', 'eu', 'vc', 'voce', 'você', 'ta', 'tá', 'to', 'tô',
-  'e', 'ou', 'mas', 'isso', 'essa', 'esse', 'esta', 'este', 'obrigado', 'obrigada',
-  'financeiro', 'suporte', 'pedido', 'boleto', 'pix', 'senha', 'login', 'entrega',
-  'cadastro', 'filial', 'urgente', 'hoje', 'erro', 'tela', 'portal', 'modulo', 'módulo',
-  'relatorio', 'relatório', 'fatura', 'pagamento', 'acesso', 'duvida', 'dúvida', 'bug',
-  'rastreio', 'coleta', 'vpn', 'email', 'telefone', 'cpf', 'celular', 'numero', 'número',
-  'chamado', 'time', 'gente', 'pessoal', 'problema', 'ajuda', 'favor', 'dia', 'dias',
+/** Sobrenomes que tambem sao palavra comum. So contam colados em outro nome ("fernanda costa"). */
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
+const SOBRENOMES_AMBIGUOS = new Set([
+  'costa', 'lima', 'rocha', 'cruz', 'campos', 'leite', 'pinto', 'reis', 'ramos', 'neves', 'dias', 'coelho',
+  'pinheiro', 'franco', 'castro', 'moraes', 'morais', 'matos', 'viana', 'nascimento', 'melo', 'sales',
 ]);
 
-const GATILHO_NOME =
-  /(?:meu nome é|meu nome e|me chamo|me chama|aqui é o|aqui é a|aqui e o|aqui e a|sou o|sou a|att\.?|assinado)\s+/giu;
+const NOMES_NORM = new Set([...PRIMEIROS, ...SOBRENOMES]);
+
+/** Palavras que nunca comecam nem continuam um nome, mesmo depois de "sou o" ou com inicial maiuscula. */
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
+const PARADA_NOME = new Set([
+  'no', 'na', 'do', 'da', 'de', 'dos', 'das', 'que', 'pra', 'pro', 'com', 'um', 'uma', 'meu', 'minha',
+  'sistema', 'porque', 'pq', 'nao', 'o', 'a', 'os', 'as', 'em', 'por', 'para', 'se', 'ja', 'eu', 'vc',
+  'voce', 'ta', 'to', 'e', 'ou', 'mas', 'isso', 'essa', 'esse', 'esta', 'este', 'obrigado', 'obrigada',
+  'financeiro', 'suporte', 'pedido', 'boleto', 'pix', 'senha', 'login', 'entrega', 'cadastro', 'filial',
+  'urgente', 'hoje', 'erro', 'tela', 'portal', 'modulo', 'relatorio', 'fatura', 'pagamento', 'acesso',
+  'duvida', 'bug', 'rastreio', 'coleta', 'vpn', 'email', 'telefone', 'cpf', 'celular', 'numero', 'chamado',
+  'time', 'gente', 'pessoal', 'problema', 'ajuda', 'favor', 'dia', 'dias',
+  // papeis e palavras que seguem "sou o", "aqui e a"
+  'responsavel', 'gerente', 'dono', 'dona', 'supervisor', 'supervisora', 'vendedor', 'vendedora', 'novo',
+  'nova', 'unico', 'unica', 'mesmo', 'mesma', 'estagiario', 'estagiaria', 'caixa', 'operador', 'operadora',
+  'coordenador', 'coordenadora', 'diretor', 'diretora', 'encarregado', 'encarregada', 'tecnico', 'tecnica',
+  'analista', 'atendente', 'motorista', 'cliente', 'usuario', 'usuaria', 'titular', 'comprador', 'compradora',
+  'fornecedor', 'preciso', 'estou', 'quero', 'queria', 'tenho', 'gostaria', 'aqui', 'la', 'ontem', 'agora',
+  'ainda', 'quem', 'quando', 'onde', 'como', 'sem', 'ate', 'desde', 'so', 'tambem', 'muito', 'mais',
+  // palavras que aparecem com inicial maiuscula sem ser nome de pessoa
+  'bom', 'boa', 'tarde', 'noite', 'ola', 'oi', 'prezados', 'prezado', 'prezada', 'caros', 'nota', 'fiscal',
+  'loja', 'matriz', 'centro', 'banco', 'mercado', 'livre', 'brasil', 'correios', 'sul', 'norte', 'leste',
+  'oeste', 'rio', 'grande', 'minas', 'gerais', 'belo', 'horizonte', 'porto', 'alegre', 'curitiba', 'recife',
+  'salvador', 'fortaleza', 'brasilia', 'goiania', 'manaus', 'belem', 'florianopolis', 'campinas', 'janeiro',
+  'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro',
+  'dezembro', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'feira', 'windows',
+  'excel', 'google', 'microsoft', 'whatsapp', 'erp', 'att', 'atenciosamente', 'abs', 'grato', 'grata',
+  'setor', 'departamento', 'equipe', 'empresa', 'fabrica', 'deposito', 'estoque', 'servidor', 'internet',
+]);
+
+const CONECTORES_NOME = new Set(['da', 'de', 'do', 'das', 'dos']);
+const SANTOS = new Set(['sao', 'santa', 'santo']);
+
+/** Lugares cujo nome contem nome de pessoa. O trecho inteiro fica de fora da deteccao de nome. */
+const TOPONIMOS =
+  /\b(?:porto de santos|baixada santista|paulo afonso|jo[aã]o pessoa|pedro leopoldo|lucas do rio verde|ribeir[aã]o pires|juiz de fora|ana rech|s[aã]o (?:jos[eé]|jo[aã]o|pedro|paulo|lu[ií]s|carlos|bernardo|gabriel|leopoldo|miguel|francisco|sebasti[aã]o|mateus|vicente|caetano)(?: d[oae]s? [a-zà-ÿ]+)?)\b/giu;
+
+/** Depois destes, qualquer palavra que nao seja de parada e tratada como nome, mesmo em minuscula. */
+const GATILHO_FORTE =
+  /(?:^|[^a-z])(?:meu nome e|me chamo|me chama|aqui e o|aqui e a|sou o|sou a|quem fala e o|quem fala e a|quem fala e)$/;
+
+/** Assinatura e rotulo: so valem quando a palavra seguinte tem inicial maiuscula ou esta na lista de nomes. */
+const GATILHO_FRACO =
+  /(?:^|[^a-z])(?:att|atte|atenciosamente|abs|abraco|abracos|grato|grata|obrigado|obrigada|assinado|ass|nome|cliente|usuario|usuaria|colaborador|colaboradora|funcionario|funcionaria|titular|sr|sra|senhor|senhora|dona|seu|dr|dra|com o|com a)\s?[.,:;-]?$/;
+
+/** Ultima palavra de cada gatilho acima. Evita normalizar o contexto de toda palavra do texto. */
+// biome-ignore format: lista compacta
+const ULTIMA_DO_GATILHO = new Set([
+  'e', 'chamo', 'chama', 'o', 'a', 'att', 'atte', 'atenciosamente', 'abs', 'abraco', 'abracos', 'grato',
+  'grata', 'obrigado', 'obrigada', 'assinado', 'ass', 'nome', 'cliente', 'usuario', 'usuaria', 'colaborador',
+  'colaboradora', 'funcionario', 'funcionaria', 'titular', 'sr', 'sra', 'senhor', 'senhora', 'dona', 'seu',
+  'dr', 'dra',
+]);
+
+const ROTULO_CPF = /(?:cpf|c\.p\.f\.?|documento)[^\d\n]{0,12}$/i;
+const ROTULO_TELEFONE = /(?:tel|telefone|fone|fixo|whats|whatsapp|zap|cel|celular|contato)\b[^\d\n]{0,10}$/i;
 
 export function cpfValido(digitos: string): boolean {
   if (!/^\d{11}$/.test(digitos)) return false;
@@ -86,24 +146,16 @@ export function cpfValido(digitos: string): boolean {
 
 export function detectarPii(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  coletar(texto, /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
-  coletar(texto, /\d{3}\.\d{3}\.\d{3}-\d{2}/g, 'cpf', achados);
-  coletar(texto, /\(\d{2}\)\s*9?\d{4}-?\d{4}/g, 'telefone', achados);
-  coletar(texto, /\+55\s*\(?\d{2}\)?\s*9?\d{4}-?\d{4}/g, 'telefone', achados);
-  coletar(texto, /\b\d{2}\s+9\d{4}-\d{4}\b/g, 'telefone', achados);
-
-  for (const match of texto.matchAll(/(?<!\d)\d{11}(?!\d)/g)) {
-    const valor = match[0];
-    const inicio = match.index ?? 0;
-    if (cpfValido(valor)) {
-      achados.push({ inicio, fim: inicio + valor.length, tipo: 'cpf', valor });
-    } else if (pareceCelular(valor)) {
-      achados.push({ inicio, fim: inicio + valor.length, tipo: 'telefone', valor });
-    }
-  }
-
-  achados.push(...nomesContextuais(texto));
-  achados.push(...nomesDicionario(texto));
+  coletar(texto, /[a-zA-Z0-9._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
+  coletar(
+    texto,
+    /[a-zA-Z0-9._%+-]+\s+arroba\s+[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
+    'email',
+    achados,
+  );
+  achados.push(...cpfs(texto));
+  achados.push(...telefones(texto));
+  achados.push(...nomes(texto));
   return resolverSobreposicao(achados);
 }
 
@@ -154,62 +206,171 @@ function coletar(texto: string, regex: RegExp, tipo: TipoPii, destino: Ocorrenci
   }
 }
 
-function pareceCelular(digitos: string): boolean {
-  return digitos.length === 11 && DDDS.has(digitos.slice(0, 2)) && digitos[2] === '9';
-}
-
-function nomesDicionario(texto: string): OcorrenciaPii[] {
-  const regex = new RegExp(`(?<![\\p{L}])(?:${NOMES.join('|')})(?![\\p{L}])`, 'giu');
+/**
+ * CPF com pontuacao canonica entra sempre. Nas outras escritas (so digitos, espacos, barra)
+ * entra se o digito verificador fecha ou se a palavra "cpf" vem logo antes. Assim um numero
+ * de pedido de 11 digitos continua no texto.
+ */
+function cpfs(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  for (const match of texto.matchAll(regex)) {
+  coletar(texto, /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, 'cpf', achados);
+  for (const match of texto.matchAll(/(?<![\d.])\d{3}[. ]?\d{3}[. ]?\d{3}[-. /]?\d{2}(?!\d)/g)) {
     const valor = match[0];
     const inicio = match.index ?? 0;
-    achados.push({ inicio, fim: inicio + valor.length, tipo: 'nome', valor });
-  }
-  return achados;
-}
-
-function nomesContextuais(texto: string): OcorrenciaPii[] {
-  const achados: OcorrenciaPii[] = [];
-  GATILHO_NOME.lastIndex = 0;
-  for (const match of texto.matchAll(GATILHO_NOME)) {
-    const inicio = (match.index ?? 0) + match[0].length;
-    const nome = lerNome(texto, inicio);
-    if (!nome) continue;
-    achados.push({ inicio, fim: nome.fim, tipo: 'nome', valor: nome.valor });
-  }
-  return achados;
-}
-
-function lerNome(texto: string, inicio: number): { fim: number; valor: string } | undefined {
-  const resto = texto.slice(inicio);
-  const bruto = /^(?:[A-Za-zÀ-ÿ]{2,})(?:\s+(?:da|de|do|das|dos)\s+[A-Za-zÀ-ÿ]{2,}|\s+[A-Za-zÀ-ÿ]{2,}){0,2}/iu.exec(resto);
-  if (!bruto) return undefined;
-
-  const tokens = bruto[0].split(/\s+/);
-  const aceitos: string[] = [];
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
-    const chave = normalizar(token);
-    if (PARADA_NOME.has(chave)) break;
-    if (i > 0 && (chave === 'da' || chave === 'de' || chave === 'do' || chave === 'das' || chave === 'dos')) {
-      const seguinte = tokens[i + 1];
-      if (!seguinte || PARADA_NOME.has(normalizar(seguinte)) || !nomeConhecido(seguinte)) break;
-      aceitos.push(token, seguinte);
-      i += 1;
-      continue;
+    const rotulado = ROTULO_CPF.test(texto.slice(Math.max(0, inicio - 24), inicio));
+    if (rotulado || cpfValido(valor.replace(/\D/g, ''))) {
+      achados.push({ inicio, fim: inicio + valor.length, tipo: 'cpf', valor });
     }
-    if (i > 0 && !nomeConhecido(token) && aceitos.length >= 2) break;
-    aceitos.push(token);
   }
-
-  if (aceitos.length === 0 || PARADA_NOME.has(normalizar(aceitos[0]))) return undefined;
-  const valor = aceitos.join(' ');
-  return { valor, fim: inicio + valor.length };
+  return achados;
 }
 
-function nomeConhecido(token: string): boolean {
-  return NOMES_NORM.has(normalizar(token));
+/**
+ * Telefone com DDD valido: celular (9 digitos) ou fixo (8 digitos comecando de 2 a 5), com ou sem +55.
+ * Escrito so com digitos, entra apenas o celular: dez digitos corridos costumam ser codigo de pedido.
+ * Sem DDD, entra o celular com separador ("98888-7777") e o numero de 8 digitos depois de um rotulo.
+ */
+function telefones(texto: string): OcorrenciaPii[] {
+  const achados: OcorrenciaPii[] = [];
+  const comDdd = /(?<![\d.,/-])(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}(?![\d/])/g;
+  for (const match of texto.matchAll(comDdd)) {
+    const valor = match[0];
+    const inicio = match.index ?? 0;
+    if (!DDDS.has(match[2])) continue;
+    const celular = match[3].startsWith('9') && match[3].replace(/\D/g, '').length === 5;
+    const soDigitos = /^\d+$/.test(valor);
+    if (soDigitos && !celular) continue;
+    achados.push({ inicio, fim: inicio + valor.length, tipo: 'telefone', valor });
+  }
+  coletar(texto, /(?<![\d.,/-])9[ .-]?\d{4}[ .-]\d{4}(?![\d/])/g, 'telefone', achados);
+  for (const match of texto.matchAll(/(?<![\d.,/-])[2-5]\d{3}[ .-]\d{4}(?![\d/])/g)) {
+    const inicio = match.index ?? 0;
+    if (!ROTULO_TELEFONE.test(texto.slice(Math.max(0, inicio - 24), inicio))) continue;
+    achados.push({ inicio, fim: inicio + match[0].length, tipo: 'telefone', valor: match[0] });
+  }
+  return achados;
+}
+
+const CACHE_PALAVRAS = new Map<string, string>();
+
+function normalizarPalavra(palavra: string): string {
+  const guardada = CACHE_PALAVRAS.get(palavra);
+  if (guardada !== undefined) return guardada;
+  if (CACHE_PALAVRAS.size > 20_000) CACHE_PALAVRAS.clear();
+  const norm = normalizar(palavra);
+  CACHE_PALAVRAS.set(palavra, norm);
+  return norm;
+}
+
+type Palavra = {
+  inicio: number;
+  fim: number;
+  norm: string;
+  /** Inicial maiuscula e o resto minusculo: "Thiago", nao "THIAGO" nem "thiago". */
+  titulo: boolean;
+  conhecido: boolean;
+  parada: boolean;
+  protegido: boolean;
+  /** So espacos entre esta palavra e a anterior, na mesma linha. */
+  colada: boolean;
+};
+
+function lerPalavras(texto: string): Palavra[] {
+  const protegidos = [...texto.matchAll(TOPONIMOS)].map((match) => {
+    const inicio = match.index ?? 0;
+    return { inicio, fim: inicio + match[0].length };
+  });
+  const palavras: Palavra[] = [];
+  for (const match of texto.matchAll(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g)) {
+    const inicio = match.index ?? 0;
+    const fim = inicio + match[0].length;
+    const norm = normalizarPalavra(match[0]);
+    const anterior = palavras[palavras.length - 1];
+    const colada = anterior !== undefined && /^[ \t]+$/.test(texto.slice(anterior.fim, inicio));
+    // Marcador ja aplicado ("[NOME_1]") nao e palavra do texto.
+    const marcador = texto[inicio - 1] === '[' || /^_\d+\]/.test(texto.slice(fim, fim + 5));
+    palavras.push({
+      inicio,
+      fim,
+      norm,
+      titulo: /^[A-ZÀ-ÖØ-Ý][a-zà-öø-ÿ]+$/.test(match[0]),
+      conhecido: NOMES_NORM.has(norm),
+      parada: marcador || PARADA_NOME.has(norm),
+      protegido:
+        marcador ||
+        protegidos.some((trecho) => inicio < trecho.fim && trecho.inicio < fim) ||
+        (colada && SANTOS.has(anterior.norm)),
+      colada,
+    });
+  }
+  return palavras;
+}
+
+/**
+ * Nome de pessoa sem modelo de NER: lista de nomes comuns, frases de apresentacao, assinatura,
+ * rotulo ("cliente", "sr.") e sequencia de palavras com inicial maiuscula. Cada regra acha um
+ * ponto de partida e o nome cresce para os lados enquanto as palavras vizinhas parecerem nome.
+ */
+function nomes(texto: string): OcorrenciaPii[] {
+  const palavras = lerPalavras(texto);
+  const achados: OcorrenciaPii[] = [];
+  const pareceNome = (palavra: Palavra | undefined): boolean =>
+    palavra !== undefined &&
+    !palavra.protegido &&
+    !palavra.parada &&
+    (palavra.conhecido || palavra.titulo || SOBRENOMES_AMBIGUOS.has(palavra.norm));
+
+  for (let i = 0; i < palavras.length; i += 1) {
+    const atual = palavras[i];
+    if (atual.protegido || atual.parada) continue;
+    const anterior = palavras[i - 1];
+    // So normaliza o trecho anterior quando a palavra de tras pode fechar um gatilho: este laco roda
+    // em cada fronteira do pipeline, para cada palavra do chamado.
+    const antes =
+      anterior && ULTIMA_DO_GATILHO.has(anterior.norm)
+        ? normalizar(texto.slice(Math.max(0, atual.inicio - 40), atual.inicio))
+        : '';
+    const forte = antes !== '' && GATILHO_FORTE.test(antes);
+    const fraco = antes !== '' && (atual.titulo || atual.conhecido) && GATILHO_FRACO.test(antes);
+    const proxima = palavras[i + 1];
+    const dupla = atual.titulo && proxima?.colada === true && proxima.titulo && pareceNome(proxima);
+    // "a Kelly do rh": artigo, palavra com inicial maiuscula no meio da frase, "do" ou "da".
+    const comArtigo =
+      atual.titulo &&
+      atual.colada &&
+      (anterior?.norm === 'o' || anterior?.norm === 'a') &&
+      proxima?.colada === true &&
+      (proxima.norm === 'do' || proxima.norm === 'da');
+    if (!(atual.conhecido || forte || fraco || dupla || comArtigo)) continue;
+
+    let primeiro = i;
+    let ultimo = i;
+    if (atual.conhecido && atual.colada && anterior?.titulo && pareceNome(anterior)) primeiro = i - 1;
+
+    let livres = forte ? 1 : 0;
+    for (let extras = 0; extras < 4; extras += 1) {
+      const seguinte = palavras[ultimo + 1];
+      if (!seguinte?.colada) break;
+      const depois = palavras[ultimo + 2];
+      if (CONECTORES_NOME.has(seguinte.norm) && depois?.colada === true && pareceNome(depois)) {
+        ultimo += 2;
+      } else if (pareceNome(seguinte)) {
+        ultimo += 1;
+      } else if (livres > 0 && !seguinte.parada && !seguinte.protegido) {
+        // Depois de "me chamo", aceita um sobrenome em minuscula que nao esta em lista nenhuma.
+        livres -= 1;
+        ultimo += 1;
+      } else {
+        break;
+      }
+    }
+
+    const inicio = palavras[primeiro].inicio;
+    const fim = palavras[ultimo].fim;
+    achados.push({ inicio, fim, tipo: 'nome', valor: texto.slice(inicio, fim) });
+    i = ultimo;
+  }
+  return achados;
 }
 
 function normalizarValor(item: OcorrenciaPii): string {

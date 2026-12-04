@@ -56,13 +56,14 @@ export class BancoMemoria implements Banco {
       .slice(0, limite);
   }
 
-  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<void> {
+  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<boolean> {
     const chamado = this.chamados.find((item) => item.id === id);
-    if (!chamado) return;
+    if (chamado?.status !== 'revisao') return false;
     chamado.decisaoHumana = decisao;
     chamado.filaEfetiva = filaEfetiva;
     chamado.status = 'decidido';
     chamado.atualizadoEm = new Date().toISOString();
+    return true;
   }
 
   async registrarAuditoria(evento: RegistroAuditoria): Promise<void> {

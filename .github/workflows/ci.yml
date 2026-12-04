@@ -1,20 +1,41 @@
-name: testes-e-avaliacao
+name: ci
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  ci:
+  verificar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run avaliar
-      - run: npm run build
+      - name: Lint e formatação
+        run: npm run lint
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes com cobertura (inclui Postgres com pgvector via PGlite)
+        run: npm run test:cobertura
+      - name: Dataset, avaliações e exemplos da documentação
+        run: |
+          npm run dataset
+          npm run avaliar
+          npm run avaliar:pii
+          npm run avaliar:injecao
+          npm run exemplos
+      - name: Dataset, resultados e exemplos versionados batem com o que o código produz
+        run: git diff --exit-code -- dataset eval/resultados docs/EXEMPLOS.md
+      - name: Build
+        run: npm run build

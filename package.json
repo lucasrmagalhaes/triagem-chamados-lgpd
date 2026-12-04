@@ -2,7 +2,7 @@
   "name": "triagem-chamados-lgpd",
   "version": "0.1.0",
   "private": true,
-  "description": "Triagem de chamados de suporte com mascaramento LGPD, agente e avaliacao.",
+  "description": "Triagem de chamados de suporte com mascaramento de dados pessoais (LGPD), agente e avaliação.",
   "engines": {
     "node": ">=22"
   },
@@ -15,7 +15,14 @@
     "dataset": "tsx scripts/gerar-dataset.ts",
     "migrar": "tsx scripts/migrar.ts",
     "seed": "tsx scripts/seed.ts",
-    "avaliar": "tsx scripts/avaliar.ts"
+    "avaliar": "tsx scripts/avaliar.ts",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test:cobertura": "vitest run --coverage",
+    "avaliar:pii": "tsx scripts/avaliar-pii.ts",
+    "avaliar:injecao": "tsx scripts/avaliar-injecao.ts",
+    "exemplos": "tsx scripts/gerar-exemplos.ts",
+    "verificar": "npm run lint && npm run typecheck && npm run test:cobertura && npm run dataset && npm run avaliar && npm run avaliar:pii && npm run avaliar:injecao && npm run exemplos && npm run build"
   },
   "dependencies": {
     "@langfuse/otel": "^6.1.1",
@@ -32,11 +39,17 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "^0.1.1",
+    "@electric-sql/pglite-socket": "^0.3.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
-  }
+  },
+  "license": "MIT"
 }

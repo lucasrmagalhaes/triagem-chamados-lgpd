@@ -139,6 +139,34 @@ resource "aws_secretsmanager_secret_version" "gateway" {
   }
 }
 
+resource "random_password" "token_api" {
+  length  = 48
+  special = false
+}
+
+resource "random_password" "segredo_hash" {
+  length  = 48
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "token_api" {
+  name = "${var.nome}/api-token"
+}
+
+resource "aws_secretsmanager_secret_version" "token_api" {
+  secret_id     = aws_secretsmanager_secret.token_api.id
+  secret_string = random_password.token_api.result
+}
+
+resource "aws_secretsmanager_secret" "segredo_hash" {
+  name = "${var.nome}/hash-segredo"
+}
+
+resource "aws_secretsmanager_secret_version" "segredo_hash" {
+  secret_id     = aws_secretsmanager_secret.segredo_hash.id
+  secret_string = random_password.segredo_hash.result
+}
+
 data "aws_iam_policy_document" "ecs_assume" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -165,6 +193,8 @@ data "aws_iam_policy_document" "segredos" {
     resources = [
       aws_secretsmanager_secret.banco.arn,
       aws_secretsmanager_secret.gateway.arn,
+      aws_secretsmanager_secret.token_api.arn,
+      aws_secretsmanager_secret.segredo_hash.arn,
     ]
   }
 }
@@ -236,11 +266,14 @@ resource "aws_ecs_task_definition" "api" {
         { name = "MODELO_TRIAGEM", value = var.modelo_triagem },
         { name = "LIMIAR_CONFIANCA", value = var.limiar_confianca },
         { name = "MODELO_EMBEDDING", value = "openai/text-embedding-3-small" },
-        { name = "USAR_EMBEDDING_GATEWAY", value = "false" }
+        { name = "USAR_EMBEDDING_GATEWAY", value = "false" },
+        { name = "DATABASE_SSL", value = "true" }
       ]
       secrets = [
         { name = "DATABASE_URL", valueFrom = aws_secretsmanager_secret.banco.arn },
-        { name = "AI_GATEWAY_API_KEY", valueFrom = aws_secretsmanager_secret.gateway.arn }
+        { name = "AI_GATEWAY_API_KEY", valueFrom = aws_secretsmanager_secret.gateway.arn },
+        { name = "API_TOKEN", valueFrom = aws_secretsmanager_secret.token_api.arn },
+        { name = "HASH_SEGREDO", valueFrom = aws_secretsmanager_secret.segredo_hash.arn }
       ]
       logConfiguration = {
         logDriver = "awslogs"

@@ -1,0 +1,2312 @@
+{
+  "embedding": {
+    "modelo": "Xenova/multilingual-e5-small",
+    "precisao": "fp32",
+    "dimensoes": 384,
+    "prefixo": "query: ",
+    "pooling": "mean"
+  },
+  "holdout": 60,
+  "treino": 240,
+  "dobras": 5,
+  "metaAutomacao": 0.9,
+  "limiarPadrao": 0.72,
+  "recuperacao": {
+    "holdout": {
+      "k": 4,
+      "consultas": 60,
+      "precisaoEmK": 0.3125,
+      "acertoEmK": 0.8,
+      "mrr": 0.5277777777777778,
+      "acertoNoPrimeiro": 0.3333333333333333,
+      "precisaoAoAcaso": 0.16666666666666666,
+      "semVizinho": 0
+    },
+    "validacaoCruzada": {
+      "k": 4,
+      "consultas": 240,
+      "precisaoEmK": 0.2875,
+      "acertoEmK": 0.6875,
+      "mrr": 0.47916666666666646,
+      "acertoNoPrimeiro": 0.3375,
+      "precisaoAoAcaso": 0.16670138888888889,
+      "semVizinho": 0
+    }
+  },
+  "modelos": [
+    {
+      "modelo": "heuristico-local",
+      "modo": "local",
+      "n": 60,
+      "tokensEntrada": 0,
+      "tokensSaida": 0,
+      "custoEstimadoUsd": null,
+      "taxaRevisao": 0.7666666666666667,
+      "acuraciaCategoriaAcimaDoLimiar": 0.9285714285714286,
+      "acuraciaCategoriaAbaixoDoLimiar": 0.5869565217391305,
+      "categoria": {
+        "acuracia": 0.6666666666666666,
+        "f1Macro": 0.6862712336396547,
+        "f1Ponderado": 0.6862712336396546,
+        "porClasse": [
+          {
+            "classe": "acesso",
+            "precisao": 1,
+            "recall": 0.8,
+            "f1": 0.888888888888889,
+            "suporte": 10
+          },
+          {
+            "classe": "pagamento",
+            "precisao": 1,
+            "recall": 0.8,
+            "f1": 0.888888888888889,
+            "suporte": 10
+          },
+          {
+            "classe": "bug",
+            "precisao": 0.7777777777777778,
+            "recall": 0.7,
+            "f1": 0.7368421052631577,
+            "suporte": 10
+          },
+          {
+            "classe": "cadastro",
+            "precisao": 0.5454545454545454,
+            "recall": 0.6,
+            "f1": 0.5714285714285713,
+            "suporte": 10
+          },
+          {
+            "classe": "entrega",
+            "precisao": 0.6666666666666666,
+            "recall": 0.6,
+            "f1": 0.631578947368421,
+            "suporte": 10
+          },
+          {
+            "classe": "duvida",
+            "precisao": 0.3333333333333333,
+            "recall": 0.5,
+            "f1": 0.4,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "acesso",
+            "pagamento",
+            "bug",
+            "cadastro",
+            "entrega",
+            "duvida"
+          ],
+          "linhas": [
+            [
+              8,
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              8,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              7,
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              6,
+              0,
+              4
+            ],
+            [
+              0,
+              0,
+              0,
+              2,
+              6,
+              2
+            ],
+            [
+              0,
+              0,
+              2,
+              3,
+              0,
+              5
+            ]
+          ]
+        }
+      },
+      "prioridade": {
+        "acuracia": 0.43333333333333335,
+        "f1Macro": 0.363734393625698,
+        "f1Ponderado": 0.35354032038814653,
+        "porClasse": [
+          {
+            "classe": "baixa",
+            "precisao": 1,
+            "recall": 0.1,
+            "f1": 0.18181818181818182,
+            "suporte": 10
+          },
+          {
+            "classe": "media",
+            "precisao": 0.3584905660377358,
+            "recall": 1,
+            "f1": 0.5277777777777778,
+            "suporte": 19
+          },
+          {
+            "classe": "alta",
+            "precisao": 1,
+            "recall": 0.09523809523809523,
+            "f1": 0.17391304347826084,
+            "suporte": 21
+          },
+          {
+            "classe": "urgente",
+            "precisao": 1,
+            "recall": 0.4,
+            "f1": 0.5714285714285715,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "baixa",
+            "media",
+            "alta",
+            "urgente"
+          ],
+          "linhas": [
+            [
+              1,
+              9,
+              0,
+              0
+            ],
+            [
+              0,
+              19,
+              0,
+              0
+            ],
+            [
+              0,
+              19,
+              2,
+              0
+            ],
+            [
+              0,
+              6,
+              0,
+              4
+            ]
+          ]
+        }
+      },
+      "fila": {
+        "acuracia": 0.6666666666666666,
+        "f1Macro": 0.7291055018498628,
+        "f1Ponderado": 0.6860397521581731,
+        "porClasse": [
+          {
+            "classe": "fila_acessos",
+            "precisao": 1,
+            "recall": 0.7777777777777778,
+            "f1": 0.8750000000000001,
+            "suporte": 9
+          },
+          {
+            "classe": "fila_infra",
+            "precisao": 1,
+            "recall": 1,
+            "f1": 1,
+            "suporte": 1
+          },
+          {
+            "classe": "fila_financeiro",
+            "precisao": 1,
+            "recall": 0.8,
+            "f1": 0.888888888888889,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_engenharia",
+            "precisao": 0.7777777777777778,
+            "recall": 0.7,
+            "f1": 0.7368421052631577,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_cadastro",
+            "precisao": 0.5454545454545454,
+            "recall": 0.6,
+            "f1": 0.5714285714285713,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_logistica",
+            "precisao": 0.6666666666666666,
+            "recall": 0.6,
+            "f1": 0.631578947368421,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_atendimento",
+            "precisao": 0.3333333333333333,
+            "recall": 0.5,
+            "f1": 0.4,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "fila_acessos",
+            "fila_infra",
+            "fila_financeiro",
+            "fila_engenharia",
+            "fila_cadastro",
+            "fila_logistica",
+            "fila_atendimento"
+          ],
+          "linhas": [
+            [
+              7,
+              0,
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              8,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              7,
+              0,
+              1,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              6,
+              0,
+              4
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2,
+              6,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              2,
+              3,
+              0,
+              5
+            ]
+          ]
+        }
+      },
+      "porTipo": {
+        "direto": {
+          "n": 20,
+          "acuraciaCategoria": 0.8
+        },
+        "misto": {
+          "n": 18,
+          "acuraciaCategoria": 0.3333333333333333
+        },
+        "ambiguo": {
+          "n": 22,
+          "acuraciaCategoria": 0.8181818181818182
+        }
+      },
+      "intervaloCategoria": {
+        "inferior": 0.540566298666634,
+        "superior": 0.7727090578407216
+      },
+      "validacaoCruzada": {
+        "n": 240,
+        "acuraciaCategoria": 0.6083333333333333,
+        "acuraciaPrioridade": 0.55,
+        "curva": [
+          {
+            "limiar": 0.05,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.1,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.15,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.2,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.25,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.3,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.6083333333333333
+          },
+          {
+            "limiar": 0.35,
+            "cobertura": 0.8458333333333333,
+            "automatizados": 203,
+            "acuracia": 0.6945812807881774
+          },
+          {
+            "limiar": 0.4,
+            "cobertura": 0.8458333333333333,
+            "automatizados": 203,
+            "acuracia": 0.6945812807881774
+          },
+          {
+            "limiar": 0.45,
+            "cobertura": 0.6583333333333333,
+            "automatizados": 158,
+            "acuracia": 0.6645569620253164
+          },
+          {
+            "limiar": 0.5,
+            "cobertura": 0.6583333333333333,
+            "automatizados": 158,
+            "acuracia": 0.6645569620253164
+          },
+          {
+            "limiar": 0.55,
+            "cobertura": 0.65,
+            "automatizados": 156,
+            "acuracia": 0.6602564102564102
+          },
+          {
+            "limiar": 0.6,
+            "cobertura": 0.5583333333333333,
+            "automatizados": 134,
+            "acuracia": 0.6268656716417911
+          },
+          {
+            "limiar": 0.65,
+            "cobertura": 0.525,
+            "automatizados": 126,
+            "acuracia": 0.6031746031746031
+          },
+          {
+            "limiar": 0.7,
+            "cobertura": 0.24166666666666667,
+            "automatizados": 58,
+            "acuracia": 0.9310344827586207
+          },
+          {
+            "limiar": 0.75,
+            "cobertura": 0.24166666666666667,
+            "automatizados": 58,
+            "acuracia": 0.9310344827586207
+          },
+          {
+            "limiar": 0.8,
+            "cobertura": 0.08333333333333333,
+            "automatizados": 20,
+            "acuracia": 1
+          },
+          {
+            "limiar": 0.85,
+            "cobertura": 0,
+            "automatizados": 0,
+            "acuracia": null
+          },
+          {
+            "limiar": 0.9,
+            "cobertura": 0,
+            "automatizados": 0,
+            "acuracia": null
+          },
+          {
+            "limiar": 0.95,
+            "cobertura": 0,
+            "automatizados": 0,
+            "acuracia": null
+          }
+        ]
+      },
+      "limiarCalibrado": 0.7,
+      "noLimiarCalibrado": {
+        "cobertura": 0.23333333333333334,
+        "automatizados": 14,
+        "acuraciaAutomatizados": 0.9285714285714286
+      },
+      "curvaHoldout": [
+        {
+          "limiar": 0.05,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.1,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.15,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.2,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.25,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.3,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.35,
+          "cobertura": 0.9,
+          "automatizados": 54,
+          "acuracia": 0.7222222222222222
+        },
+        {
+          "limiar": 0.4,
+          "cobertura": 0.9,
+          "automatizados": 54,
+          "acuracia": 0.7222222222222222
+        },
+        {
+          "limiar": 0.45,
+          "cobertura": 0.6833333333333333,
+          "automatizados": 41,
+          "acuracia": 0.6829268292682927
+        },
+        {
+          "limiar": 0.5,
+          "cobertura": 0.6833333333333333,
+          "automatizados": 41,
+          "acuracia": 0.6829268292682927
+        },
+        {
+          "limiar": 0.55,
+          "cobertura": 0.6666666666666666,
+          "automatizados": 40,
+          "acuracia": 0.675
+        },
+        {
+          "limiar": 0.6,
+          "cobertura": 0.5,
+          "automatizados": 30,
+          "acuracia": 0.6333333333333333
+        },
+        {
+          "limiar": 0.65,
+          "cobertura": 0.48333333333333334,
+          "automatizados": 29,
+          "acuracia": 0.6206896551724138
+        },
+        {
+          "limiar": 0.7,
+          "cobertura": 0.23333333333333334,
+          "automatizados": 14,
+          "acuracia": 0.9285714285714286
+        },
+        {
+          "limiar": 0.75,
+          "cobertura": 0.23333333333333334,
+          "automatizados": 14,
+          "acuracia": 0.9285714285714286
+        },
+        {
+          "limiar": 0.8,
+          "cobertura": 0.03333333333333333,
+          "automatizados": 2,
+          "acuracia": 1
+        },
+        {
+          "limiar": 0.85,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        },
+        {
+          "limiar": 0.9,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        },
+        {
+          "limiar": 0.95,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        }
+      ],
+      "calibracao": {
+        "eceHoldout": 0.27005000000000007,
+        "eceValidacaoCruzada": 0.2529750000000001
+      },
+      "erros": [
+        {
+          "id": "ch-0033",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "duvida",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0042",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "entrega",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0082",
+          "tipo": "misto",
+          "esperado": "pagamento",
+          "previsto": "entrega",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0088",
+          "tipo": "direto",
+          "esperado": "pagamento",
+          "previsto": "duvida",
+          "confianca": 0.3
+        },
+        {
+          "id": "ch-0133",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "entrega",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0134",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "duvida",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0139",
+          "tipo": "direto",
+          "esperado": "bug",
+          "previsto": "duvida",
+          "confianca": 0.3
+        },
+        {
+          "id": "ch-0169",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0178",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.3
+        },
+        {
+          "id": "ch-0184",
+          "tipo": "direto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.3
+        },
+        {
+          "id": "ch-0189",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0204",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0205",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "duvida",
+          "confianca": 0.695
+        },
+        {
+          "id": "ch-0210",
+          "tipo": "direto",
+          "esperado": "entrega",
+          "previsto": "duvida",
+          "confianca": 0.3
+        },
+        {
+          "id": "ch-0246",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.787
+        },
+        {
+          "id": "ch-0252",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.558
+        },
+        {
+          "id": "ch-0262",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.558
+        },
+        {
+          "id": "ch-0268",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "bug",
+          "confianca": 0.42
+        },
+        {
+          "id": "ch-0278",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "bug",
+          "confianca": 0.42
+        },
+        {
+          "id": "ch-0288",
+          "tipo": "misto",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.695
+        }
+      ]
+    },
+    {
+      "modelo": "knn-local",
+      "modo": "local",
+      "n": 60,
+      "tokensEntrada": 0,
+      "tokensSaida": 0,
+      "custoEstimadoUsd": null,
+      "taxaRevisao": 0.9,
+      "acuraciaCategoriaAcimaDoLimiar": 0.6666666666666666,
+      "acuraciaCategoriaAbaixoDoLimiar": 0.42592592592592593,
+      "categoria": {
+        "acuracia": 0.45,
+        "f1Macro": 0.4427244582043343,
+        "f1Ponderado": 0.4427244582043343,
+        "porClasse": [
+          {
+            "classe": "acesso",
+            "precisao": 0.3888888888888889,
+            "recall": 0.7,
+            "f1": 0.5,
+            "suporte": 10
+          },
+          {
+            "classe": "pagamento",
+            "precisao": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "suporte": 10
+          },
+          {
+            "classe": "bug",
+            "precisao": 0.4444444444444444,
+            "recall": 0.4,
+            "f1": 0.4210526315789474,
+            "suporte": 10
+          },
+          {
+            "classe": "cadastro",
+            "precisao": 0.2857142857142857,
+            "recall": 0.2,
+            "f1": 0.23529411764705882,
+            "suporte": 10
+          },
+          {
+            "classe": "entrega",
+            "precisao": 0.375,
+            "recall": 0.3,
+            "f1": 0.33333333333333326,
+            "suporte": 10
+          },
+          {
+            "classe": "duvida",
+            "precisao": 0.75,
+            "recall": 0.6,
+            "f1": 0.6666666666666665,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "acesso",
+            "pagamento",
+            "bug",
+            "cadastro",
+            "entrega",
+            "duvida"
+          ],
+          "linhas": [
+            [
+              7,
+              0,
+              1,
+              0,
+              2,
+              0
+            ],
+            [
+              2,
+              5,
+              0,
+              2,
+              1,
+              0
+            ],
+            [
+              4,
+              1,
+              4,
+              0,
+              1,
+              0
+            ],
+            [
+              3,
+              1,
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              0,
+              3,
+              1,
+              2,
+              3,
+              1
+            ],
+            [
+              2,
+              0,
+              1,
+              1,
+              0,
+              6
+            ]
+          ]
+        }
+      },
+      "prioridade": {
+        "acuracia": 0.3333333333333333,
+        "f1Macro": 0.2839160839160839,
+        "f1Ponderado": 0.32261072261072266,
+        "porClasse": [
+          {
+            "classe": "baixa",
+            "precisao": 0.16666666666666666,
+            "recall": 0.2,
+            "f1": 0.1818181818181818,
+            "suporte": 10
+          },
+          {
+            "classe": "media",
+            "precisao": 0.34615384615384615,
+            "recall": 0.47368421052631576,
+            "f1": 0.39999999999999997,
+            "suporte": 19
+          },
+          {
+            "classe": "alta",
+            "precisao": 0.42105263157894735,
+            "recall": 0.38095238095238093,
+            "f1": 0.4,
+            "suporte": 21
+          },
+          {
+            "classe": "urgente",
+            "precisao": 0.3333333333333333,
+            "recall": 0.1,
+            "f1": 0.15384615384615383,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "baixa",
+            "media",
+            "alta",
+            "urgente"
+          ],
+          "linhas": [
+            [
+              2,
+              3,
+              4,
+              1
+            ],
+            [
+              5,
+              9,
+              5,
+              0
+            ],
+            [
+              2,
+              10,
+              8,
+              1
+            ],
+            [
+              3,
+              4,
+              2,
+              1
+            ]
+          ]
+        }
+      },
+      "fila": {
+        "acuracia": 0.43333333333333335,
+        "f1Macro": 0.45260504201680674,
+        "f1Ponderado": 0.4200392156862745,
+        "porClasse": [
+          {
+            "classe": "fila_acessos",
+            "precisao": 0.375,
+            "recall": 0.6666666666666666,
+            "f1": 0.4800000000000001,
+            "suporte": 9
+          },
+          {
+            "classe": "fila_infra",
+            "precisao": 0.5,
+            "recall": 1,
+            "f1": 0.6666666666666666,
+            "suporte": 1
+          },
+          {
+            "classe": "fila_financeiro",
+            "precisao": 0.5,
+            "recall": 0.5,
+            "f1": 0.5,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_engenharia",
+            "precisao": 0.42857142857142855,
+            "recall": 0.3,
+            "f1": 0.3529411764705882,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_cadastro",
+            "precisao": 0.2857142857142857,
+            "recall": 0.2,
+            "f1": 0.23529411764705882,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_logistica",
+            "precisao": 0.375,
+            "recall": 0.3,
+            "f1": 0.33333333333333326,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_atendimento",
+            "precisao": 0.6,
+            "recall": 0.6,
+            "f1": 0.6,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "fila_acessos",
+            "fila_infra",
+            "fila_financeiro",
+            "fila_engenharia",
+            "fila_cadastro",
+            "fila_logistica",
+            "fila_atendimento"
+          ],
+          "linhas": [
+            [
+              6,
+              0,
+              0,
+              1,
+              0,
+              2,
+              0
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              5,
+              0,
+              2,
+              1,
+              0
+            ],
+            [
+              4,
+              0,
+              1,
+              3,
+              0,
+              1,
+              1
+            ],
+            [
+              3,
+              0,
+              1,
+              2,
+              2,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              3,
+              0,
+              2,
+              3,
+              2
+            ],
+            [
+              2,
+              0,
+              0,
+              1,
+              1,
+              0,
+              6
+            ]
+          ]
+        }
+      },
+      "porTipo": {
+        "direto": {
+          "n": 20,
+          "acuraciaCategoria": 0.45
+        },
+        "misto": {
+          "n": 18,
+          "acuraciaCategoria": 0.3888888888888889
+        },
+        "ambiguo": {
+          "n": 22,
+          "acuraciaCategoria": 0.5
+        }
+      },
+      "intervaloCategoria": {
+        "inferior": 0.33093453853760824,
+        "superior": 0.575082854510185
+      },
+      "validacaoCruzada": {
+        "n": 240,
+        "acuraciaCategoria": 0.3625,
+        "acuraciaPrioridade": 0.37083333333333335,
+        "curva": [
+          {
+            "limiar": 0.05,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.3625
+          },
+          {
+            "limiar": 0.1,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.3625
+          },
+          {
+            "limiar": 0.15,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.3625
+          },
+          {
+            "limiar": 0.2,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.3625
+          },
+          {
+            "limiar": 0.25,
+            "cobertura": 1,
+            "automatizados": 240,
+            "acuracia": 0.3625
+          },
+          {
+            "limiar": 0.3,
+            "cobertura": 0.8125,
+            "automatizados": 195,
+            "acuracia": 0.38461538461538464
+          },
+          {
+            "limiar": 0.35,
+            "cobertura": 0.8125,
+            "automatizados": 195,
+            "acuracia": 0.38461538461538464
+          },
+          {
+            "limiar": 0.4,
+            "cobertura": 0.8125,
+            "automatizados": 195,
+            "acuracia": 0.38461538461538464
+          },
+          {
+            "limiar": 0.45,
+            "cobertura": 0.8125,
+            "automatizados": 195,
+            "acuracia": 0.38461538461538464
+          },
+          {
+            "limiar": 0.5,
+            "cobertura": 0.6333333333333333,
+            "automatizados": 152,
+            "acuracia": 0.42105263157894735
+          },
+          {
+            "limiar": 0.55,
+            "cobertura": 0.19166666666666668,
+            "automatizados": 46,
+            "acuracia": 0.5869565217391305
+          },
+          {
+            "limiar": 0.6,
+            "cobertura": 0.19166666666666668,
+            "automatizados": 46,
+            "acuracia": 0.5869565217391305
+          },
+          {
+            "limiar": 0.65,
+            "cobertura": 0.19166666666666668,
+            "automatizados": 46,
+            "acuracia": 0.5869565217391305
+          },
+          {
+            "limiar": 0.7,
+            "cobertura": 0.19166666666666668,
+            "automatizados": 46,
+            "acuracia": 0.5869565217391305
+          },
+          {
+            "limiar": 0.75,
+            "cobertura": 0.16666666666666666,
+            "automatizados": 40,
+            "acuracia": 0.575
+          },
+          {
+            "limiar": 0.8,
+            "cobertura": 0.025,
+            "automatizados": 6,
+            "acuracia": 0.8333333333333334
+          },
+          {
+            "limiar": 0.85,
+            "cobertura": 0.025,
+            "automatizados": 6,
+            "acuracia": 0.8333333333333334
+          },
+          {
+            "limiar": 0.9,
+            "cobertura": 0.025,
+            "automatizados": 6,
+            "acuracia": 0.8333333333333334
+          },
+          {
+            "limiar": 0.95,
+            "cobertura": 0.025,
+            "automatizados": 6,
+            "acuracia": 0.8333333333333334
+          }
+        ]
+      },
+      "limiarCalibrado": null,
+      "noLimiarCalibrado": null,
+      "curvaHoldout": [
+        {
+          "limiar": 0.05,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.45
+        },
+        {
+          "limiar": 0.1,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.45
+        },
+        {
+          "limiar": 0.15,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.45
+        },
+        {
+          "limiar": 0.2,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.45
+        },
+        {
+          "limiar": 0.25,
+          "cobertura": 1,
+          "automatizados": 60,
+          "acuracia": 0.45
+        },
+        {
+          "limiar": 0.3,
+          "cobertura": 0.8,
+          "automatizados": 48,
+          "acuracia": 0.4375
+        },
+        {
+          "limiar": 0.35,
+          "cobertura": 0.8,
+          "automatizados": 48,
+          "acuracia": 0.4375
+        },
+        {
+          "limiar": 0.4,
+          "cobertura": 0.8,
+          "automatizados": 48,
+          "acuracia": 0.4375
+        },
+        {
+          "limiar": 0.45,
+          "cobertura": 0.8,
+          "automatizados": 48,
+          "acuracia": 0.4375
+        },
+        {
+          "limiar": 0.5,
+          "cobertura": 0.5666666666666667,
+          "automatizados": 34,
+          "acuracia": 0.4411764705882353
+        },
+        {
+          "limiar": 0.55,
+          "cobertura": 0.1,
+          "automatizados": 6,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.6,
+          "cobertura": 0.1,
+          "automatizados": 6,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.65,
+          "cobertura": 0.1,
+          "automatizados": 6,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.7,
+          "cobertura": 0.1,
+          "automatizados": 6,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.75,
+          "cobertura": 0.08333333333333333,
+          "automatizados": 5,
+          "acuracia": 0.6
+        },
+        {
+          "limiar": 0.8,
+          "cobertura": 0.016666666666666666,
+          "automatizados": 1,
+          "acuracia": 1
+        },
+        {
+          "limiar": 0.85,
+          "cobertura": 0.016666666666666666,
+          "automatizados": 1,
+          "acuracia": 1
+        },
+        {
+          "limiar": 0.9,
+          "cobertura": 0.016666666666666666,
+          "automatizados": 1,
+          "acuracia": 1
+        },
+        {
+          "limiar": 0.95,
+          "cobertura": 0.016666666666666666,
+          "automatizados": 1,
+          "acuracia": 1
+        }
+      ],
+      "calibracao": {
+        "eceHoldout": 0.12898333333333337,
+        "eceValidacaoCruzada": 0.15091249999999995
+      },
+      "erros": [
+        {
+          "id": "ch-0021",
+          "tipo": "ambiguo",
+          "esperado": "acesso",
+          "previsto": "bug",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0033",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "entrega",
+          "confianca": 0.501
+        },
+        {
+          "id": "ch-0042",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "entrega",
+          "confianca": 0.75
+        },
+        {
+          "id": "ch-0066",
+          "tipo": "direto",
+          "esperado": "pagamento",
+          "previsto": "entrega",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0078",
+          "tipo": "direto",
+          "esperado": "pagamento",
+          "previsto": "cadastro",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0082",
+          "tipo": "misto",
+          "esperado": "pagamento",
+          "previsto": "cadastro",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0088",
+          "tipo": "direto",
+          "esperado": "pagamento",
+          "previsto": "acesso",
+          "confianca": 0.502
+        },
+        {
+          "id": "ch-0091",
+          "tipo": "misto",
+          "esperado": "pagamento",
+          "previsto": "acesso",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0119",
+          "tipo": "direto",
+          "esperado": "bug",
+          "previsto": "acesso",
+          "confianca": 0.501
+        },
+        {
+          "id": "ch-0133",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "entrega",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0134",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "pagamento",
+          "confianca": 0.502
+        },
+        {
+          "id": "ch-0139",
+          "tipo": "direto",
+          "esperado": "bug",
+          "previsto": "acesso",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0145",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "acesso",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0149",
+          "tipo": "direto",
+          "esperado": "bug",
+          "previsto": "acesso",
+          "confianca": 0.501
+        },
+        {
+          "id": "ch-0169",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "acesso",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0184",
+          "tipo": "direto",
+          "esperado": "cadastro",
+          "previsto": "pagamento",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0185",
+          "tipo": "ambiguo",
+          "esperado": "cadastro",
+          "previsto": "bug",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0189",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "acesso",
+          "confianca": 0.75
+        },
+        {
+          "id": "ch-0195",
+          "tipo": "ambiguo",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0197",
+          "tipo": "ambiguo",
+          "esperado": "cadastro",
+          "previsto": "entrega",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0198",
+          "tipo": "ambiguo",
+          "esperado": "cadastro",
+          "previsto": "bug",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0199",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "acesso",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0205",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0208",
+          "tipo": "direto",
+          "esperado": "entrega",
+          "previsto": "pagamento",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0210",
+          "tipo": "direto",
+          "esperado": "entrega",
+          "previsto": "duvida",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0211",
+          "tipo": "ambiguo",
+          "esperado": "entrega",
+          "previsto": "pagamento",
+          "confianca": 0.252
+        },
+        {
+          "id": "ch-0221",
+          "tipo": "ambiguo",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.501
+        },
+        {
+          "id": "ch-0236",
+          "tipo": "direto",
+          "esperado": "entrega",
+          "previsto": "pagamento",
+          "confianca": 0.497
+        },
+        {
+          "id": "ch-0243",
+          "tipo": "ambiguo",
+          "esperado": "entrega",
+          "previsto": "bug",
+          "confianca": 0.499
+        },
+        {
+          "id": "ch-0262",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.498
+        },
+        {
+          "id": "ch-0267",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "bug",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0277",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "acesso",
+          "confianca": 0.501
+        },
+        {
+          "id": "ch-0294",
+          "tipo": "direto",
+          "esperado": "duvida",
+          "previsto": "acesso",
+          "confianca": 0.5
+        }
+      ]
+    },
+    {
+      "modelo": "hibrido-local",
+      "modo": "local",
+      "n": 60,
+      "tokensEntrada": 0,
+      "tokensSaida": 0,
+      "custoEstimadoUsd": null,
+      "taxaRevisao": 0.95,
+      "acuraciaCategoriaAcimaDoLimiar": 0.6666666666666666,
+      "acuraciaCategoriaAbaixoDoLimiar": 0.6491228070175439,
+      "categoria": {
+        "acuracia": 0.65,
+        "f1Macro": 0.6465473145780052,
+        "f1Ponderado": 0.6465473145780051,
+        "porClasse": [
+          {
+            "classe": "acesso",
+            "precisao": 0.7,
+            "recall": 0.7,
+            "f1": 0.7,
+            "suporte": 10
+          },
+          {
+            "classe": "pagamento",
+            "precisao": 0.8,
+            "recall": 0.8,
+            "f1": 0.8000000000000002,
+            "suporte": 10
+          },
+          {
+            "classe": "bug",
+            "precisao": 0.7,
+            "recall": 0.7,
+            "f1": 0.7,
+            "suporte": 10
+          },
+          {
+            "classe": "cadastro",
+            "precisao": 0.6,
+            "recall": 0.6,
+            "f1": 0.6,
+            "suporte": 10
+          },
+          {
+            "classe": "entrega",
+            "precisao": 0.5714285714285714,
+            "recall": 0.4,
+            "f1": 0.47058823529411764,
+            "suporte": 10
+          },
+          {
+            "classe": "duvida",
+            "precisao": 0.5384615384615384,
+            "recall": 0.7,
+            "f1": 0.608695652173913,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "acesso",
+            "pagamento",
+            "bug",
+            "cadastro",
+            "entrega",
+            "duvida"
+          ],
+          "linhas": [
+            [
+              7,
+              0,
+              1,
+              0,
+              1,
+              1
+            ],
+            [
+              1,
+              8,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              7,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              1,
+              6,
+              0,
+              2
+            ],
+            [
+              0,
+              1,
+              1,
+              2,
+              4,
+              2
+            ],
+            [
+              1,
+              0,
+              0,
+              2,
+              0,
+              7
+            ]
+          ]
+        }
+      },
+      "prioridade": {
+        "acuracia": 0.4,
+        "f1Macro": 0.40013171198978237,
+        "f1Ponderado": 0.40673815479041386,
+        "porClasse": [
+          {
+            "classe": "baixa",
+            "precisao": 0.23076923076923078,
+            "recall": 0.3,
+            "f1": 0.2608695652173913,
+            "suporte": 10
+          },
+          {
+            "classe": "media",
+            "precisao": 0.375,
+            "recall": 0.47368421052631576,
+            "f1": 0.4186046511627907,
+            "suporte": 19
+          },
+          {
+            "classe": "alta",
+            "precisao": 0.47058823529411764,
+            "recall": 0.38095238095238093,
+            "f1": 0.42105263157894735,
+            "suporte": 21
+          },
+          {
+            "classe": "urgente",
+            "precisao": 0.6666666666666666,
+            "recall": 0.4,
+            "f1": 0.5,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "baixa",
+            "media",
+            "alta",
+            "urgente"
+          ],
+          "linhas": [
+            [
+              3,
+              3,
+              3,
+              1
+            ],
+            [
+              5,
+              9,
+              5,
+              0
+            ],
+            [
+              2,
+              10,
+              8,
+              1
+            ],
+            [
+              3,
+              2,
+              1,
+              4
+            ]
+          ]
+        }
+      },
+      "fila": {
+        "acuracia": 0.6166666666666667,
+        "f1Macro": 0.6242620124973067,
+        "f1Ponderado": 0.6165409753645048,
+        "porClasse": [
+          {
+            "classe": "fila_acessos",
+            "precisao": 0.75,
+            "recall": 0.6666666666666666,
+            "f1": 0.7058823529411765,
+            "suporte": 9
+          },
+          {
+            "classe": "fila_infra",
+            "precisao": 0.5,
+            "recall": 1,
+            "f1": 0.6666666666666666,
+            "suporte": 1
+          },
+          {
+            "classe": "fila_financeiro",
+            "precisao": 0.8,
+            "recall": 0.8,
+            "f1": 0.8000000000000002,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_engenharia",
+            "precisao": 0.7142857142857143,
+            "recall": 0.5,
+            "f1": 0.588235294117647,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_cadastro",
+            "precisao": 0.6,
+            "recall": 0.6,
+            "f1": 0.6,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_logistica",
+            "precisao": 0.5714285714285714,
+            "recall": 0.4,
+            "f1": 0.47058823529411764,
+            "suporte": 10
+          },
+          {
+            "classe": "fila_atendimento",
+            "precisao": 0.4375,
+            "recall": 0.7,
+            "f1": 0.5384615384615384,
+            "suporte": 10
+          }
+        ],
+        "matriz": {
+          "rotulos": [
+            "fila_acessos",
+            "fila_infra",
+            "fila_financeiro",
+            "fila_engenharia",
+            "fila_cadastro",
+            "fila_logistica",
+            "fila_atendimento"
+          ],
+          "linhas": [
+            [
+              6,
+              0,
+              0,
+              1,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              8,
+              0,
+              0,
+              1,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              5,
+              0,
+              1,
+              3
+            ],
+            [
+              0,
+              0,
+              1,
+              1,
+              6,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              2,
+              4,
+              3
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              2,
+              0,
+              7
+            ]
+          ]
+        }
+      },
+      "porTipo": {
+        "direto": {
+          "n": 20,
+          "acuraciaCategoria": 0.75
+        },
+        "misto": {
+          "n": 18,
+          "acuraciaCategoria": 0.3888888888888889
+        },
+        "ambiguo": {
+          "n": 22,
+          "acuraciaCategoria": 0.7727272727272727
+        }
+      },
+      "intervaloCategoria": {
+        "inferior": 0.5236238380947751,
+        "superior": 0.7583239827618451
+      },
+      "validacaoCruzada": {
+        "n": 240,
+        "acuraciaCategoria": 0.55,
+        "acuraciaPrioridade": 0.4708333333333333,
+        "curva": [
+          {
+            "limiar": 0.05,
+            "cobertura": 0.9083333333333333,
+            "automatizados": 218,
+            "acuracia": 0.5596330275229358
+          },
+          {
+            "limiar": 0.1,
+            "cobertura": 0.9,
+            "automatizados": 216,
+            "acuracia": 0.5648148148148148
+          },
+          {
+            "limiar": 0.15,
+            "cobertura": 0.6833333333333333,
+            "automatizados": 164,
+            "acuracia": 0.6219512195121951
+          },
+          {
+            "limiar": 0.2,
+            "cobertura": 0.675,
+            "automatizados": 162,
+            "acuracia": 0.6234567901234568
+          },
+          {
+            "limiar": 0.25,
+            "cobertura": 0.6208333333333333,
+            "automatizados": 149,
+            "acuracia": 0.6510067114093959
+          },
+          {
+            "limiar": 0.3,
+            "cobertura": 0.4708333333333333,
+            "automatizados": 113,
+            "acuracia": 0.6460176991150443
+          },
+          {
+            "limiar": 0.35,
+            "cobertura": 0.4708333333333333,
+            "automatizados": 113,
+            "acuracia": 0.6460176991150443
+          },
+          {
+            "limiar": 0.4,
+            "cobertura": 0.3458333333333333,
+            "automatizados": 83,
+            "acuracia": 0.6746987951807228
+          },
+          {
+            "limiar": 0.45,
+            "cobertura": 0.32916666666666666,
+            "automatizados": 79,
+            "acuracia": 0.6582278481012658
+          },
+          {
+            "limiar": 0.5,
+            "cobertura": 0.2791666666666667,
+            "automatizados": 67,
+            "acuracia": 0.746268656716418
+          },
+          {
+            "limiar": 0.55,
+            "cobertura": 0.17083333333333334,
+            "automatizados": 41,
+            "acuracia": 0.8048780487804879
+          },
+          {
+            "limiar": 0.6,
+            "cobertura": 0.17083333333333334,
+            "automatizados": 41,
+            "acuracia": 0.8048780487804879
+          },
+          {
+            "limiar": 0.65,
+            "cobertura": 0.08333333333333333,
+            "automatizados": 20,
+            "acuracia": 0.75
+          },
+          {
+            "limiar": 0.7,
+            "cobertura": 0.08333333333333333,
+            "automatizados": 20,
+            "acuracia": 0.75
+          },
+          {
+            "limiar": 0.75,
+            "cobertura": 0.07083333333333333,
+            "automatizados": 17,
+            "acuracia": 0.7058823529411765
+          },
+          {
+            "limiar": 0.8,
+            "cobertura": 0.0125,
+            "automatizados": 3,
+            "acuracia": 1
+          },
+          {
+            "limiar": 0.85,
+            "cobertura": 0.0125,
+            "automatizados": 3,
+            "acuracia": 1
+          },
+          {
+            "limiar": 0.9,
+            "cobertura": 0.0125,
+            "automatizados": 3,
+            "acuracia": 1
+          },
+          {
+            "limiar": 0.95,
+            "cobertura": 0.0125,
+            "automatizados": 3,
+            "acuracia": 1
+          }
+        ]
+      },
+      "limiarCalibrado": null,
+      "noLimiarCalibrado": null,
+      "curvaHoldout": [
+        {
+          "limiar": 0.05,
+          "cobertura": 0.8666666666666667,
+          "automatizados": 52,
+          "acuracia": 0.6538461538461539
+        },
+        {
+          "limiar": 0.1,
+          "cobertura": 0.85,
+          "automatizados": 51,
+          "acuracia": 0.6470588235294118
+        },
+        {
+          "limiar": 0.15,
+          "cobertura": 0.6833333333333333,
+          "automatizados": 41,
+          "acuracia": 0.7073170731707317
+        },
+        {
+          "limiar": 0.2,
+          "cobertura": 0.65,
+          "automatizados": 39,
+          "acuracia": 0.6923076923076923
+        },
+        {
+          "limiar": 0.25,
+          "cobertura": 0.55,
+          "automatizados": 33,
+          "acuracia": 0.7575757575757576
+        },
+        {
+          "limiar": 0.3,
+          "cobertura": 0.4166666666666667,
+          "automatizados": 25,
+          "acuracia": 0.8
+        },
+        {
+          "limiar": 0.35,
+          "cobertura": 0.4166666666666667,
+          "automatizados": 25,
+          "acuracia": 0.8
+        },
+        {
+          "limiar": 0.4,
+          "cobertura": 0.3,
+          "automatizados": 18,
+          "acuracia": 0.8333333333333334
+        },
+        {
+          "limiar": 0.45,
+          "cobertura": 0.3,
+          "automatizados": 18,
+          "acuracia": 0.8333333333333334
+        },
+        {
+          "limiar": 0.5,
+          "cobertura": 0.26666666666666666,
+          "automatizados": 16,
+          "acuracia": 0.8125
+        },
+        {
+          "limiar": 0.55,
+          "cobertura": 0.15,
+          "automatizados": 9,
+          "acuracia": 0.7777777777777778
+        },
+        {
+          "limiar": 0.6,
+          "cobertura": 0.15,
+          "automatizados": 9,
+          "acuracia": 0.7777777777777778
+        },
+        {
+          "limiar": 0.65,
+          "cobertura": 0.05,
+          "automatizados": 3,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.7,
+          "cobertura": 0.05,
+          "automatizados": 3,
+          "acuracia": 0.6666666666666666
+        },
+        {
+          "limiar": 0.75,
+          "cobertura": 0.03333333333333333,
+          "automatizados": 2,
+          "acuracia": 0.5
+        },
+        {
+          "limiar": 0.8,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        },
+        {
+          "limiar": 0.85,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        },
+        {
+          "limiar": 0.9,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        },
+        {
+          "limiar": 0.95,
+          "cobertura": 0,
+          "automatizados": 0,
+          "acuracia": null
+        }
+      ],
+      "calibracao": {
+        "eceHoldout": 0.35163333333333335,
+        "eceValidacaoCruzada": 0.23506666666666662
+      },
+      "erros": [
+        {
+          "id": "ch-0021",
+          "tipo": "ambiguo",
+          "esperado": "acesso",
+          "previsto": "bug",
+          "confianca": 0
+        },
+        {
+          "id": "ch-0033",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "duvida",
+          "confianca": 0.249
+        },
+        {
+          "id": "ch-0042",
+          "tipo": "misto",
+          "esperado": "acesso",
+          "previsto": "entrega",
+          "confianca": 0.75
+        },
+        {
+          "id": "ch-0082",
+          "tipo": "misto",
+          "esperado": "pagamento",
+          "previsto": "entrega",
+          "confianca": 0.25
+        },
+        {
+          "id": "ch-0088",
+          "tipo": "direto",
+          "esperado": "pagamento",
+          "previsto": "acesso",
+          "confianca": 0.126
+        },
+        {
+          "id": "ch-0133",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "entrega",
+          "confianca": 0.624
+        },
+        {
+          "id": "ch-0134",
+          "tipo": "misto",
+          "esperado": "bug",
+          "previsto": "duvida",
+          "confianca": 0.249
+        },
+        {
+          "id": "ch-0139",
+          "tipo": "direto",
+          "esperado": "bug",
+          "previsto": "acesso",
+          "confianca": 0.125
+        },
+        {
+          "id": "ch-0169",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.375
+        },
+        {
+          "id": "ch-0184",
+          "tipo": "direto",
+          "esperado": "cadastro",
+          "previsto": "pagamento",
+          "confianca": 0
+        },
+        {
+          "id": "ch-0189",
+          "tipo": "misto",
+          "esperado": "cadastro",
+          "previsto": "duvida",
+          "confianca": 0.125
+        },
+        {
+          "id": "ch-0198",
+          "tipo": "ambiguo",
+          "esperado": "cadastro",
+          "previsto": "bug",
+          "confianca": 0.125
+        },
+        {
+          "id": "ch-0204",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.249
+        },
+        {
+          "id": "ch-0205",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "duvida",
+          "confianca": 0.5
+        },
+        {
+          "id": "ch-0210",
+          "tipo": "direto",
+          "esperado": "entrega",
+          "previsto": "duvida",
+          "confianca": 0.125
+        },
+        {
+          "id": "ch-0221",
+          "tipo": "ambiguo",
+          "esperado": "entrega",
+          "previsto": "pagamento",
+          "confianca": 0
+        },
+        {
+          "id": "ch-0243",
+          "tipo": "ambiguo",
+          "esperado": "entrega",
+          "previsto": "bug",
+          "confianca": 0.249
+        },
+        {
+          "id": "ch-0246",
+          "tipo": "misto",
+          "esperado": "entrega",
+          "previsto": "cadastro",
+          "confianca": 0.251
+        },
+        {
+          "id": "ch-0262",
+          "tipo": "ambiguo",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.291
+        },
+        {
+          "id": "ch-0288",
+          "tipo": "misto",
+          "esperado": "duvida",
+          "previsto": "cadastro",
+          "confianca": 0.374
+        },
+        {
+          "id": "ch-0294",
+          "tipo": "direto",
+          "esperado": "duvida",
+          "previsto": "acesso",
+          "confianca": 0.125
+        }
+      ]
+    }
+  ]
+}

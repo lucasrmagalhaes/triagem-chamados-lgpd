@@ -387,19 +387,13 @@ export const AMBIGUO: Record<Categoria, Record<Prioridade, string[]>> = {
 };
 
 export const ASIDES: Record<Categoria, string[]> = {
-  acesso: [
-    'no meio disso a senha de um colega tambem expirou',
-    'e o login do ponto caiu no mesmo turno',
-  ],
+  acesso: ['no meio disso a senha de um colega tambem expirou', 'e o login do ponto caiu no mesmo turno'],
   pagamento: [
     'tem um pix de outra taxa que tambem nao caiu',
     'ficou um boleto em aberto de outra loja',
     'a fatura de uma taxa pequena tambem nao fecha',
   ],
-  bug: [
-    'e a tela branca voltou no relatorio',
-    'deu timeout na hora de gravar',
-  ],
+  bug: ['e a tela branca voltou no relatorio', 'deu timeout na hora de gravar'],
   cadastro: [
     'o cnpj da filial nova tambem nao consta',
     'o endereco na ficha dessa loja ta velho',

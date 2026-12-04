@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { classificarHeuristico } from '../agente/heuristico';
 import { filaPorPolitica } from '../agente/politica';
+import { CATEGORIAS } from '../dominio/taxonomia';
 import { assertSemPii, detectarPii, mascararTexto } from '../mascaramento/mascaramento';
 import { FECHOS_PROIBIDOS } from './frases';
 import { lerDataset } from './ler';
@@ -20,6 +21,23 @@ describe('dataset sintetico', () => {
       expect(item.fila).toBe(filaPorPolitica(item.categoria, item.texto, item.prioridade));
       expect(() => assertSemPii(mascararTexto(item.texto).texto)).not.toThrow();
     }
+  });
+
+  it('separa o holdout por frase-base, com todas as categorias', () => {
+    const treino = itens.filter((item) => item.split === 'treino');
+    const holdout = itens.filter((item) => item.split === 'avaliacao');
+    const gruposTreino = new Set(treino.map((item) => item.grupo));
+    expect(holdout.length).toBeGreaterThanOrEqual(55);
+    expect(holdout.length).toBeLessThanOrEqual(65);
+    expect(holdout.filter((item) => gruposTreino.has(item.grupo))).toEqual([]);
+    for (const categoria of CATEGORIAS) {
+      expect(holdout.filter((item) => item.categoria === categoria).length, categoria).toBeGreaterThanOrEqual(8);
+    }
+    // Grupo com mais de um chamado fica inteiro do mesmo lado.
+    const porGrupo = new Map<string, Set<string>>();
+    for (const item of itens) porGrupo.set(item.grupo, (porGrupo.get(item.grupo) ?? new Set()).add(item.split));
+    expect(porGrupo.size).toBeLessThan(itens.length);
+    expect([...porGrupo.values()].every((splits) => splits.size === 1)).toBe(true);
   });
 
   it('varia tamanho, giria, mistura e ambiguidade sem fecho explicito de prioridade', () => {

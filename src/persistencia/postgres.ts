@@ -10,6 +10,7 @@ import type {
   DecisaoHumana,
   EstadoExemplos,
   ExemploGravado,
+  MotivoRevisao,
   RegistroAuditoria,
   RegistroChamado,
   StatusChamado,
@@ -21,8 +22,15 @@ export class BancoPostgres implements Banco {
 
   constructor(private readonly pool: Pool) {}
 
-  static async conectar(databaseUrl: string, identificadorEsperado: string): Promise<BancoPostgres> {
-    const pool = new Pool({ connectionString: databaseUrl });
+  static async conectar(
+    databaseUrl: string,
+    identificadorEsperado: string,
+    opcoes: { ssl?: boolean } = {},
+  ): Promise<BancoPostgres> {
+    const pool = new Pool({
+      connectionString: databaseUrl,
+      ssl: opcoes.ssl ? { rejectUnauthorized: true } : undefined,
+    });
     const banco = new BancoPostgres(pool);
     const sql = readFileSync(path.join(process.cwd(), 'sql/migracao.sql'), 'utf8');
     await pool.query(sql);
@@ -102,10 +110,11 @@ export class BancoPostgres implements Banco {
       `INSERT INTO chamados (
          id, referencia_externa, hash_original, texto_mascarado, tipos_pii, categoria, prioridade,
          fila_prevista, fila_efetiva, confianca, limiar, justificativa, modelo, exemplos_usados,
-         tokens_entrada, tokens_saida, latencia_ms, status, decisao_humana, criado_em, atualizado_em
+         tokens_entrada, tokens_saida, latencia_ms, status, decisao_humana, criado_em, atualizado_em,
+         motivos_revisao
        ) VALUES (
          $1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb,
-         $15, $16, $17, $18, $19::jsonb, $20, $21
+         $15, $16, $17, $18, $19::jsonb, $20, $21, $22::jsonb
        )`,
       [
         registro.id,
@@ -129,6 +138,7 @@ export class BancoPostgres implements Banco {
         registro.decisaoHumana ? JSON.stringify(registro.decisaoHumana) : null,
         registro.criadoEm,
         registro.atualizadoEm,
+        JSON.stringify(registro.motivosRevisao),
       ],
     );
   }
@@ -139,20 +149,22 @@ export class BancoPostgres implements Banco {
   }
 
   async listarChamados(status: StatusChamado, limite: number): Promise<RegistroChamado[]> {
-    const { rows } = await this.pool.query(
-      'SELECT * FROM chamados WHERE status = $1 ORDER BY criado_em ASC LIMIT $2',
-      [status, limite],
-    );
+    const { rows } = await this.pool.query('SELECT * FROM chamados WHERE status = $1 ORDER BY criado_em ASC LIMIT $2', [
+      status,
+      limite,
+    ]);
     return rows.map(mapearChamado);
   }
 
-  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<void> {
-    await this.pool.query(
+  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<boolean> {
+    const resultado = await this.pool.query(
       `UPDATE chamados
        SET decisao_humana = $2::jsonb, fila_efetiva = $3, status = 'decidido', atualizado_em = now()
-       WHERE id = $1`,
+       WHERE id = $1 AND status = 'revisao'
+       RETURNING id`,
       [id, JSON.stringify(decisao), filaEfetiva],
     );
+    return resultado.rows.length > 0;
   }
 
   async registrarAuditoria(evento: RegistroAuditoria): Promise<void> {
@@ -164,11 +176,15 @@ export class BancoPostgres implements Banco {
   }
 
   async listarAuditoria(chamadoId: string | undefined, limite: number): Promise<RegistroAuditoria[]> {
+    // Os `limite` eventos mais recentes, devolvidos em ordem cronologica (igual ao banco em memoria).
     const { rows } = await this.pool.query(
-      `SELECT * FROM auditoria
-       WHERE ($1::uuid IS NULL OR chamado_id = $1::uuid)
-       ORDER BY criado_em ASC
-       LIMIT $2`,
+      `SELECT * FROM (
+         SELECT * FROM auditoria
+         WHERE ($1::uuid IS NULL OR chamado_id = $1::uuid)
+         ORDER BY criado_em DESC
+         LIMIT $2
+       ) recentes
+       ORDER BY criado_em ASC`,
       [chamadoId ?? null, limite],
     );
     return rows.map((linha) => ({
@@ -209,6 +225,7 @@ function mapearChamado(linha: QueryResultRow): RegistroChamado {
     tokensSaida: Number(linha.tokens_saida ?? 0),
     latenciaMs: Number(linha.latencia_ms ?? 0),
     status: linha.status as StatusChamado,
+    motivosRevisao: (linha.motivos_revisao ?? []) as MotivoRevisao[],
     decisaoHumana: (linha.decisao_humana ?? null) as DecisaoHumana | null,
     criadoEm: new Date(linha.criado_em as string).toISOString(),
     atualizadoEm: new Date(linha.atualizado_em as string).toISOString(),

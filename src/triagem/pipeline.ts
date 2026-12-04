@@ -1,9 +1,11 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { AgenteTriagem } from '../agente/tipos';
+import { filaPorPolitica } from '../agente/politica';
 import { EXEMPLOS_K, FILA_REVISAO, type FilaEfetiva, type FilaModelo } from '../dominio/taxonomia';
-import type { ServicoEmbedding } from '../embeddings/servico';
+import type { Embutidor } from '../embeddings/servico';
 import { assertSemPii, mascararTexto, type TipoPii } from '../mascaramento/mascaramento';
-import type { Banco, RegistroChamado } from '../persistencia/tipos';
+import { detectarInjecao, type SinalInjecao } from '../guardrails/injecao';
+import type { Banco, MotivoRevisao, RegistroChamado } from '../persistencia/tipos';
 
 export type DecisaoTriagem = {
   hashOriginal: string;
@@ -12,10 +14,16 @@ export type DecisaoTriagem = {
   categoria: RegistroChamado['categoria'];
   prioridade: RegistroChamado['prioridade'];
   filaPrevista: FilaModelo;
+  /** Fila que o agente respondeu. Quando difere da politica, vale a politica e o chamado vai para revisao. */
+  filaDoAgente: FilaModelo;
+  filaDivergente: boolean;
   filaEfetiva: FilaEfetiva;
   confianca: number;
   limiar: number;
   revisaoHumana: boolean;
+  motivosRevisao: MotivoRevisao[];
+  /** Frases do chamado que tentam dar ordens ao classificador. Qualquer sinal manda para revisao. */
+  sinaisInjecao: SinalInjecao[];
   justificativa: string;
   modelo: string;
   exemplosUsados: string[];
@@ -26,11 +34,17 @@ export type DecisaoTriagem = {
 
 export class PipelineTriagem {
   constructor(
-    private readonly embeddings: ServicoEmbedding,
+    private readonly embeddings: Embutidor,
     private readonly banco: Banco,
     private readonly agente: AgenteTriagem,
     private readonly limiar: number,
+    private readonly segredoHash?: string,
+    private readonly opcoes: { guardrailInjecao?: boolean } = {},
   ) {}
+
+  hash(texto: string): string {
+    return hashTexto(texto, this.segredoHash);
+  }
 
   async classificar(texto: string): Promise<DecisaoTriagem> {
     const mascara = mascararTexto(texto);
@@ -40,18 +54,31 @@ export class PipelineTriagem {
     const exemplos = await this.banco.buscarExemplos(vetor, EXEMPLOS_K);
     for (const exemplo of exemplos) assertSemPii(exemplo.textoMascarado);
     const resultado = await this.agente.classificar({ textoMascarado: mascara.texto, exemplos });
-    const revisaoHumana = resultado.confianca < this.limiar;
+    // A fila e regra de negocio: sai da politica aplicada a categoria e a prioridade que o agente deu.
+    // Um modelo confuso, ou um chamado escrito para manipular o modelo, nao escolhe a fila sozinho.
+    const filaPrevista = filaPorPolitica(resultado.categoria, mascara.texto, resultado.prioridade);
+    const filaDivergente = resultado.fila !== filaPrevista;
+    const sinaisInjecao = this.opcoes.guardrailInjecao === false ? [] : detectarInjecao(mascara.texto);
+    const motivosRevisao: MotivoRevisao[] = [];
+    if (resultado.confianca < this.limiar) motivosRevisao.push('confianca_baixa');
+    if (filaDivergente) motivosRevisao.push('fila_divergente');
+    if (sinaisInjecao.length > 0) motivosRevisao.push('sinal_de_injecao');
+    const revisaoHumana = motivosRevisao.length > 0;
     return {
-      hashOriginal: hashTexto(texto),
+      hashOriginal: this.hash(texto),
       textoMascarado: mascara.texto,
       tiposPii: mascara.tipos,
       categoria: resultado.categoria,
       prioridade: resultado.prioridade,
-      filaPrevista: resultado.fila,
-      filaEfetiva: revisaoHumana ? FILA_REVISAO : resultado.fila,
+      filaPrevista,
+      filaDoAgente: resultado.fila,
+      filaDivergente,
+      filaEfetiva: revisaoHumana ? FILA_REVISAO : filaPrevista,
       confianca: resultado.confianca,
       limiar: this.limiar,
       revisaoHumana,
+      motivosRevisao,
+      sinaisInjecao,
       justificativa: mascararTexto(resultado.justificativa).texto,
       modelo: resultado.modelo,
       exemplosUsados: resultado.exemplosUsados,
@@ -71,6 +98,15 @@ export class NaoEncontrado extends Error {
   }
 }
 
+export class ConflitoEstado extends Error {
+  readonly status = 409;
+
+  constructor(statusAtual: string) {
+    super(`O chamado nao esta na fila de revisao. Status atual: ${statusAtual}.`);
+    this.name = 'ConflitoEstado';
+  }
+}
+
 export class TriagemService {
   constructor(
     private readonly pipeline: PipelineTriagem,
@@ -80,11 +116,12 @@ export class TriagemService {
       embedding: string;
       langfuse: boolean;
       limiar: number;
+      agente?: string;
     },
   ) {}
 
   async triar(entrada: { texto: string; referenciaExterna?: string }): Promise<RegistroChamado> {
-    const hashOriginal = hashTexto(entrada.texto);
+    const hashOriginal = this.pipeline.hash(entrada.texto);
     let decisao: DecisaoTriagem;
     try {
       decisao = await this.pipeline.classificar(entrada.texto);
@@ -122,6 +159,7 @@ export class TriagemService {
       tokensSaida: decisao.tokensSaida,
       latenciaMs: decisao.latenciaMs,
       status: decisao.revisaoHumana ? 'revisao' : 'classificado',
+      motivosRevisao: decisao.motivosRevisao,
       decisaoHumana: null,
       criadoEm: agora,
       atualizadoEm: agora,
@@ -137,6 +175,10 @@ export class TriagemService {
         prioridade: registro.prioridade,
         filaPrevista: registro.filaPrevista,
         filaEfetiva: registro.filaEfetiva,
+        filaDoAgente: decisao.filaDoAgente,
+        filaDivergente: decisao.filaDivergente,
+        motivosRevisao: decisao.motivosRevisao,
+        sinaisInjecao: decisao.sinaisInjecao,
         confianca: registro.confianca,
         limiar: registro.limiar,
         tiposPii: registro.tiposPii,
@@ -162,9 +204,15 @@ export class TriagemService {
 
   async decidir(
     id: string,
-    entrada: { categoria: RegistroChamado['categoria']; prioridade: RegistroChamado['prioridade']; fila: FilaModelo; comentario?: string },
+    entrada: {
+      categoria: RegistroChamado['categoria'];
+      prioridade: RegistroChamado['prioridade'];
+      fila: FilaModelo;
+      comentario?: string;
+    },
   ): Promise<RegistroChamado> {
     const chamado = await this.obter(id);
+    if (chamado.status !== 'revisao') throw new ConflitoEstado(chamado.status);
     const comentario = entrada.comentario ? mascararTexto(entrada.comentario).texto : undefined;
     const decisao = {
       categoria: entrada.categoria,
@@ -172,7 +220,9 @@ export class TriagemService {
       fila: entrada.fila,
       comentario,
     };
-    await this.banco.decidirChamado(id, decisao, entrada.fila);
+    // O banco confere o status de novo: duas decisoes simultaneas nao gravam duas vezes.
+    const gravou = await this.banco.decidirChamado(id, decisao, entrada.fila);
+    if (!gravou) throw new ConflitoEstado('decidido');
     await this.banco.registrarAuditoria({
       id: randomUUID(),
       chamadoId: id,
@@ -191,6 +241,7 @@ export class TriagemService {
     return {
       status: 'ok' as const,
       banco: this.info.banco,
+      agente: this.info.agente ?? 'desconhecido',
       embedding: this.info.embedding,
       exemplos: this.banco.estadoExemplos,
       identificadorEmbedding: this.banco.identificadorEmbedding,
@@ -200,6 +251,11 @@ export class TriagemService {
   }
 }
 
-export function hashTexto(texto: string): string {
+/**
+ * Identificador de correlacao com o helpdesk. Com segredo, e um HMAC-SHA256: quem le o banco
+ * nao consegue testar CPFs candidatos contra o hash. Sem segredo, cai no SHA-256 puro.
+ */
+export function hashTexto(texto: string, segredo?: string): string {
+  if (segredo) return createHmac('sha256', segredo).update(texto).digest('hex');
   return createHash('sha256').update(texto).digest('hex');
 }

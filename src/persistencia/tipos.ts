@@ -3,6 +3,14 @@ import type { TipoPii } from '../mascaramento/mascaramento';
 import type { ExemploSimilar } from '../agente/tipos';
 
 export type StatusChamado = 'classificado' | 'revisao' | 'decidido';
+/** Por que um chamado foi para revisao humana. Vazio quando seguiu direto para a fila. */
+export const MOTIVOS_REVISAO = [
+  'confianca_baixa',
+  'fila_divergente',
+  'sinal_de_injecao',
+  'modelo_indisponivel',
+] as const;
+export type MotivoRevisao = (typeof MOTIVOS_REVISAO)[number];
 export type EstadoExemplos = 'pronto' | 'vazio' | 'incompativel';
 
 export type ExemploGravado = {
@@ -40,6 +48,7 @@ export type RegistroChamado = {
   tokensSaida: number;
   latenciaMs: number;
   status: StatusChamado;
+  motivosRevisao: MotivoRevisao[];
   decisaoHumana: DecisaoHumana | null;
   criadoEm: string;
   atualizadoEm: string;
@@ -61,7 +70,8 @@ export interface Banco {
   inserirChamado(registro: RegistroChamado): Promise<void>;
   obterChamado(id: string): Promise<RegistroChamado | undefined>;
   listarChamados(status: StatusChamado, limite: number): Promise<RegistroChamado[]>;
-  decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<void>;
+  /** Grava a decisao so se o chamado ainda estiver em revisao. Devolve false quando nada mudou. */
+  decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<boolean>;
   registrarAuditoria(evento: RegistroAuditoria): Promise<void>;
   listarAuditoria(chamadoId: string | undefined, limite: number): Promise<RegistroAuditoria[]>;
   fechar(): Promise<void>;

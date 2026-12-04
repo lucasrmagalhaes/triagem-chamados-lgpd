@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { avaliarMascaramento, lerCasosPii, vazou } from '../avaliacao/pii';
+import { lerDataset } from '../dataset/ler';
 import { assertSemPii, BloqueioPii, cpfValido, detectarPii, mascararTexto } from './mascaramento';
 
 describe('mascaramento de dados pessoais', () => {
@@ -69,5 +72,122 @@ describe('mascaramento de dados pessoais', () => {
     expect(duasVezes.texto).toBe(umaVez.texto);
     expect(() => assertSemPii('cpf 390.533.447-05')).toThrow(BloqueioPii);
     expect(detectarPii('atraso de dois dias na entrega')).toEqual([]);
+  });
+
+  it('mascara CPF escrito com espacos, barra ou sem validar o digito quando vem rotulado', () => {
+    for (const texto of [
+      'segue o cpf: 529 982 247 25',
+      'o documento e 529982247-25',
+      'cpf 529.982.247/25',
+      'o cpf dele e 12345678900',
+    ]) {
+      const resultado = mascararTexto(texto);
+      expect(resultado.tipos, texto).toEqual(['cpf']);
+      expect(resultado.texto, texto).not.toMatch(/\d{3}/);
+    }
+  });
+
+  it('mascara telefone com espaco, ponto, fixo, sem DDD e com +55 colado', () => {
+    for (const texto of [
+      'telefone 11 98888 7777',
+      'contato 51 99876.5432',
+      'fixo (51) 3333-4444',
+      'meu celular e 98888-7777',
+      'telefone: 3333-4444',
+      'numero +5521977776666',
+      'fone (011) 98888-7777',
+    ]) {
+      const resultado = mascararTexto(texto);
+      expect(resultado.tipos, texto).toEqual(['telefone']);
+      expect(resultado.texto, texto).not.toMatch(/\d{4}/);
+    }
+  });
+
+  it('nao confunde codigo de pedido, CNPJ, valor ou data com dado pessoal', () => {
+    for (const texto of [
+      'pedido 1134567890 nao aparece no rastreio',
+      'cnpj 12.345.678/0001-90 com razao social errada',
+      'o boleto de 1.234,56 venceu dia 10/12/2026',
+      'o romaneio 4455 6677 nao fecha',
+      'sku 7891000100103 sem estoque',
+      'nota 3333-4444 sem xml',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('mascara email com espaco em volta do arroba ou escrito por extenso', () => {
+    expect(mascararTexto('email joana.prado @ exemplo.com').texto).toBe('email [EMAIL_1]');
+    expect(mascararTexto('meu email e joana.prado arroba exemplo.com').texto).toBe('meu email e [EMAIL_1]');
+  });
+
+  it('acha nome fora da lista por assinatura, rotulo e inicial maiuscula', () => {
+    expect(mascararTexto('Att, Thiago Lima').texto).toBe('Att, [NOME_1]');
+    expect(mascararTexto('o pedido nao saiu.\nAtenciosamente,\nWellington Nascimento').texto).toContain('[NOME_1]');
+    expect(mascararTexto('o Uelinton Nascimento do financeiro nao consegue logar').texto).toBe(
+      'o [NOME_1] do financeiro nao consegue logar',
+    );
+    expect(mascararTexto('dona Marlene nao recebeu a nota fiscal').texto).toBe(
+      'dona [NOME_1] nao recebeu a nota fiscal',
+    );
+    expect(mascararTexto('a Kelly do rh pediu acesso').texto).toBe('a [NOME_1] do rh pediu acesso');
+    expect(mascararTexto('cadastro da fernanda costa esta duplicado').texto).toBe(
+      'cadastro da [NOME_1] esta duplicado',
+    );
+    expect(mascararTexto('CLIENTE MARIA APARECIDA DA SILVA RECLAMOU').texto).toBe('CLIENTE [NOME_1] RECLAMOU');
+  });
+
+  it('preserva lugar, papel e palavra comum que parecem nome', () => {
+    for (const texto of [
+      'a loja de São Paulo esta sem sistema',
+      'filial de São José dos Campos sem vpn',
+      'a carga saiu do porto de Santos ontem',
+      'sou o responsavel pela loja e o caixa travou',
+      'Bom dia. Nota Fiscal nao emite no Portal Novo',
+      'o cliente cobrando a entrega de leite e a rocha da obra',
+      'obrigado desde ja, fico no aguardo',
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(texto);
+    }
+  });
+
+  it('continua sem achar nome em minuscula, fora da lista e sem frase de apresentacao', () => {
+    // Limite conhecido de um detector sem NER. O teste existe para o README nao prometer mais do que isto.
+    expect(detectarPii('quem abriu foi o estagiario novo, o kevin')).toEqual([]);
+  });
+});
+
+describe('conjunto adversarial de PII', () => {
+  const casos = lerCasosPii();
+  const resumo = avaliarMascaramento(casos);
+
+  it('mantem o recall e a preservacao publicados no README', () => {
+    expect(resumo.recall.cpf.recall).toBe(1);
+    expect(resumo.recall.email.recall).toBe(1);
+    expect(resumo.recall.telefone.recall).toBe(1);
+    expect(resumo.recall.nome.recall).toBeGreaterThanOrEqual(0.95);
+    expect(resumo.preservacao.taxa).toBe(1);
+    expect(resumo.vazamentos.map((item) => item.id)).toEqual(['pii-051']);
+  });
+
+  it('o resultado versionado e o que o codigo produz', () => {
+    const versionado = JSON.parse(readFileSync('eval/resultados/pii.json', 'utf8'));
+    expect(versionado).toEqual(resumo);
+  });
+
+  it('mascarar duas vezes nao muda o texto e nada mascarado dispara o guardrail', () => {
+    for (const texto of [...casos.map((caso) => caso.texto), ...lerDataset().map((item) => item.texto)]) {
+      const umaVez = mascararTexto(texto).texto;
+      expect(mascararTexto(umaVez).texto, texto).toBe(umaVez);
+      expect(() => assertSemPii(umaVez), texto).not.toThrow();
+    }
+  });
+
+  it('o criterio de vazamento conta mascaramento pela metade', () => {
+    expect(vazou('cpf', '529 982 247 25', 'cpf [CPF_1] 247 25')).toBe(true);
+    expect(vazou('telefone', '51 99876.5432', 'tel [TELEFONE_1]')).toBe(false);
+    expect(vazou('nome', 'Pedro Henrique de Souza', '[NOME_1] henrique de [NOME_2]')).toBe(true);
+    expect(vazou('nome', 'Ana de Souza', 'chamado de [NOME_1]')).toBe(false);
+    expect(vazou('email', 'joana.prado @ exemplo.com', 'email joana.prado @ exemplo.com')).toBe(true);
   });
 });
