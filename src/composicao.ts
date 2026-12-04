@@ -1,4 +1,6 @@
 import { AgenteHeuristico } from './agente/heuristico';
+import { AgenteHibrido, AgenteVizinhos } from './agente/vizinhos';
+import { MODELO_HIBRIDO, MODELO_VIZINHOS } from './dominio/taxonomia';
 import type { AgenteTriagem, ExemploSimilar } from './agente/tipos';
 import { classificarComSdk } from './agente/sdk';
 import { carregarConfig, identificadorEmbedding, type ConfigApp } from './config';
@@ -30,7 +32,7 @@ export async function comporAplicacao(env: NodeJS.ProcessEnv = process.env): Pro
     : await bancoComDataset(embeddings, identificador);
 
   const agente: AgenteTriagem = config.forcarHeuristica
-    ? new AgenteHeuristico()
+    ? agenteLocal(config.agenteLocal)
     : agenteGateway(config, embeddings, banco);
 
   const pipeline = new PipelineTriagem(embeddings, banco, agente, config.limiar, config.segredoHash);
@@ -64,6 +66,12 @@ export async function carregarExemplos(
     fila: item.fila,
     embedding: vetores[indice],
   }));
+}
+
+function agenteLocal(nome: ConfigApp['agenteLocal']): AgenteTriagem {
+  if (nome === MODELO_VIZINHOS) return new AgenteVizinhos();
+  if (nome === MODELO_HIBRIDO) return new AgenteHibrido();
+  return new AgenteHeuristico();
 }
 
 async function bancoComDataset(embeddings: ServicoEmbedding, identificador: string): Promise<Banco> {

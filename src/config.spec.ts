@@ -18,7 +18,7 @@ describe('configuracao', () => {
     expect(config.tokenApi).toBeUndefined();
     expect(config.limitePorMinuto).toBe(120);
     expect(config.avaliacaoReal).toBe(false);
-    expect(identificadorEmbedding(config)).toBe('local/hash-256');
+    expect(identificadorEmbedding(config)).toBe('local/hash-256-v2');
   });
 
   it('so sai da heuristica com chave e sem FORCAR_HEURISTICA', () => {

@@ -38,7 +38,7 @@ describe('pipeline de triagem', () => {
     const banco = new BancoMemoria();
     const servico = new TriagemService(new PipelineTriagem(embeddings, banco, agente, 0.72), banco, {
       banco: 'memoria',
-      embedding: 'local/hash-256',
+      embedding: 'local/hash-256-v2',
       langfuse: false,
       limiar: 0.72,
     });
@@ -64,7 +64,7 @@ describe('pipeline de triagem', () => {
     const embeddings = new ServicoEmbedding('local', 'openai/text-embedding-3-small');
     const servico = new TriagemService(new PipelineTriagem(embeddings, banco, new AgenteHeuristico(), 0.72), banco, {
       banco: 'memoria',
-      embedding: 'local/hash-256',
+      embedding: 'local/hash-256-v2',
       langfuse: false,
       limiar: 0.72,
     });

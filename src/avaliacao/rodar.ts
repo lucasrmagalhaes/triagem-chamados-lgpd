@@ -1,7 +1,7 @@
 import type { ChamadoRotulado } from '../dominio/esquema';
 import { CATEGORIAS, FILAS_MODELO, PRIORIDADES, TIPOS_AMOSTRA } from '../dominio/taxonomia';
 import type { AgenteTriagem } from '../agente/tipos';
-import { resumirTarefa, type ResumoTarefa } from './metricas';
+import { intervaloWilson, resumirTarefa, type ResumoTarefa } from './metricas';
 import { estimarCustoUsd, type PrecoModelo } from './precos';
 
 export type ItemAvaliado = {
@@ -17,7 +17,7 @@ export type ItemAvaliado = {
 
 export type ResumoModelo = {
   modelo: string;
-  modo: 'heuristico' | 'gateway';
+  modo: 'local' | 'gateway';
   n: number;
   latenciaMediaMs: number;
   tokensEntrada: number;
@@ -30,13 +30,15 @@ export type ResumoModelo = {
   prioridade: ResumoTarefa;
   fila: ResumoTarefa;
   porTipo: Record<string, { n: number; acuraciaCategoria: number }>;
+  /** Wilson 95% da acuracia de categoria. */
+  intervaloCategoria: { inferior: number; superior: number };
 };
 
 export async function avaliarAgente(opcoes: {
   agente: AgenteTriagem;
   holdout: ChamadoRotulado[];
   limiar: number;
-  modo: 'heuristico' | 'gateway';
+  modo: 'local' | 'gateway';
   classificar: (item: ChamadoRotulado) => Promise<ItemAvaliado>;
   precos?: Record<string, PrecoModelo>;
 }): Promise<ResumoModelo> {
@@ -47,7 +49,7 @@ export async function avaliarAgente(opcoes: {
 
 export function resumirAvaliacao(
   modelo: string,
-  modo: 'heuristico' | 'gateway',
+  modo: 'local' | 'gateway',
   itens: ItemAvaliado[],
   limiar: number,
   precos?: Record<string, PrecoModelo>,
@@ -92,6 +94,10 @@ export function resumirAvaliacao(
       FILAS_MODELO,
     ),
     porTipo,
+    intervaloCategoria: intervaloWilson(
+      itens.filter((item) => item.gold.categoria === item.pred.categoria).length,
+      itens.length,
+    ),
   };
 }
 
