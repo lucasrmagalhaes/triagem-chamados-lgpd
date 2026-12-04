@@ -9,7 +9,6 @@ Lista curta, em ordem de valor. Cada item aponta o commit ou os arquivos de orig
 3. **Decisão humana uma vez só**: `decidirChamado` devolve booleano e confere o status no próprio `UPDATE` (`src/persistencia/*.ts`, `ConflitoEstado` em `src/triagem/pipeline.ts`).
 4. **Auditoria no Postgres** devolvia os eventos mais antigos quando havia limite; agora devolve os mais recentes em ordem cronológica (`listarAuditoria` em `src/persistencia/postgres.ts`).
 5. **Regex de termo compilada uma vez** (`src/dominio/texto.ts`). Pequeno, sem risco.
-
 6. **Fila sempre pela política** (commit "feat: a fila sai sempre da política e o chamado vai delimitado no prompt"): em `PipelineTriagem.classificar`, a fila gravada é `filaPorPolitica(categoria, texto, prioridade)`; se o agente respondeu outra, o chamado vai para revisão e a auditoria guarda `filaDoAgente` e `filaDivergente`. Em `src/agente/sdk.ts`, o texto vai entre `<chamado>` e `</chamado>`. É a mudança mais importante para quem roda com modelo de verdade, que é o caso do privado. Levar junto os testes de `src/agente/sdk.spec.ts` e `src/triagem/pipeline.spec.ts`.
 
 ## Avaliação (portar e rodar com os dados reais)
@@ -17,7 +16,6 @@ Lista curta, em ordem de valor. Cada item aponta o commit ou os arquivos de orig
 7. **Split por grupo**: campo `grupo` e separação do holdout por frase-base (`src/dataset/gerar.ts`). No privado, o equivalente é agrupar por chamado de origem, cliente ou template antes de separar treino e holdout.
 8. **Harness local** (`src/avaliacao/local.ts`, `limiar.ts`, `recuperacao.ts`, `intervaloWilson` em `metricas.ts`): validação cruzada por grupo, curva de limiar, métricas de recuperação e relatório determinístico. É aqui que entram os modelos pagos: o privado tem chave, então rodar `AVALIACAO_REAL=true npm run avaliar` e calibrar o limiar de cada modelo pela mesma curva.
 9. **Agentes `knn-local` e `hibrido-local`** (`src/agente/vizinhos.ts`). Servem de régua para o embedding: se o k-NN com o embedding de verdade não passar do heurístico, o few-shot não está ajudando.
-
 10. **Calibração e erros no relatório** (`erroDeCalibracao` em `src/avaliacao/limiar.ts`; `calibracao` e `erros` em `src/avaliacao/local.ts`). Com modelo pago, o ECE responde se a confiança que o LLM declara serve para limiar; a lista de erros é o ponto de partida da análise caso a caso.
 11. **Interface `Embutidor`** (`src/embeddings/servico.ts`): o pipeline e o harness aceitam qualquer embedding. É o que permite comparar o embedding do gateway com outro sem tocar no pipeline. O experimento em `experimentos/embedding-semantico` serve de modelo; se for usar um modelo ONNX local, rodar em `fp32` e conferir que duas execuções dão o mesmo arquivo (a versão `q8` não foi determinística aqui).
 
@@ -27,7 +25,6 @@ Lista curta, em ordem de valor. Cada item aponta o commit ou os arquivos de orig
 13. **Biome, cobertura com piso, `npm run verificar` e o workflow do CI** (`biome.json`, `vitest.config.mts`, `package.json`, `.github/workflows/ci.yml`), incluindo o passo `git diff --exit-code` sobre os resultados versionados.
 14. **Dockerfile com healthcheck, compose com portas em 127.0.0.1, devcontainer, Makefile**. Validar a imagem com build real antes de confiar: aqui foi só leitura.
 15. **Terraform**: segredos de `API_TOKEN` e `HASH_SEGREDO` e `DATABASE_SSL=true`. Não foi validado. Antes de aplicar, incluir o pacote de CAs do RDS na imagem (`NODE_EXTRA_CA_CERTS`) e HTTPS no balanceador.
-
 16. **Contrato OpenAPI** (`src/http/contrato.ts`, `ContratoController`, `src/http/contrato.spec.ts`). Os esquemas de resposta são estritos: se o privado tiver campos a mais no chamado, o teste de contrato acusa, e o certo é acrescentar o campo ao esquema.
 
 ## O que não portar
