@@ -1,0 +1,15 @@
+{
+  "name": "experimento-embedding-semantico",
+  "private": true,
+  "description": "Repete a avaliação local trocando o embedding por hash por um modelo multilíngue pequeno, rodando na máquina.",
+  "type": "module",
+  "scripts": {
+    "avaliar": "tsx avaliar.ts",
+    "por-frase": "tsx por-frase.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "tsx": "^4.23.15"
+  }
+}
