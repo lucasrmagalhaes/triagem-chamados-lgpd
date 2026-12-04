@@ -28,6 +28,7 @@ tipos: ## Checagem de tipos
 avaliar: ## Avaliação local e do mascaramento (reescreve eval/resultados)
 	npm run avaliar
 	npm run avaliar:pii
+	npm run avaliar:injecao
 
 verificar: ## Tudo o que o CI roda
 	npm run verificar

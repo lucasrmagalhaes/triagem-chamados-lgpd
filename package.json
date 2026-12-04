@@ -20,8 +20,9 @@
     "format": "biome check --write .",
     "test:cobertura": "vitest run --coverage",
     "avaliar:pii": "tsx scripts/avaliar-pii.ts",
+    "avaliar:injecao": "tsx scripts/avaliar-injecao.ts",
     "exemplos": "tsx scripts/gerar-exemplos.ts",
-    "verificar": "npm run lint && npm run typecheck && npm run test:cobertura && npm run dataset && npm run avaliar && npm run avaliar:pii && npm run exemplos && npm run build"
+    "verificar": "npm run lint && npm run typecheck && npm run test:cobertura && npm run dataset && npm run avaliar && npm run avaliar:pii && npm run avaliar:injecao && npm run exemplos && npm run build"
   },
   "dependencies": {
     "@langfuse/otel": "^6.1.1",

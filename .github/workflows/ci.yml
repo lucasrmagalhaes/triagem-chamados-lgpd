@@ -33,6 +33,7 @@ jobs:
           npm run dataset
           npm run avaliar
           npm run avaliar:pii
+          npm run avaliar:injecao
           npm run exemplos
       - name: Dataset, resultados e exemplos versionados batem com o que o código produz
         run: git diff --exit-code -- dataset eval/resultados docs/EXEMPLOS.md
