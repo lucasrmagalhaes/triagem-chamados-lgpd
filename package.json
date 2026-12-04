@@ -2,7 +2,7 @@
   "name": "triagem-chamados-lgpd",
   "version": "0.1.0",
   "private": true,
-  "description": "Triagem de chamados de suporte com mascaramento LGPD, agente e avaliacao.",
+  "description": "Triagem de chamados de suporte com mascaramento de dados pessoais (LGPD), agente e avaliação.",
   "engines": {
     "node": ">=22"
   },
@@ -19,7 +19,8 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test:cobertura": "vitest run --coverage",
-    "avaliar:pii": "tsx scripts/avaliar-pii.ts"
+    "avaliar:pii": "tsx scripts/avaliar-pii.ts",
+    "verificar": "npm run lint && npm run typecheck && npm run test:cobertura && npm run dataset && npm run avaliar && npm run avaliar:pii && npm run build"
   },
   "dependencies": {
     "@langfuse/otel": "^6.1.1",
@@ -47,5 +48,6 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"
-  }
+  },
+  "license": "MIT"
 }

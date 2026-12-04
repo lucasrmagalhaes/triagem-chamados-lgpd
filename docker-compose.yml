@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: triagem
       POSTGRES_DB: triagem
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   api:
     build: .
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       DATABASE_URL: postgres://triagem:triagem@postgres:5432/triagem
       LIMIAR_CONFIANCA: "0.72"
@@ -26,6 +26,9 @@ services:
       MODELO_EMBEDDING: openai/text-embedding-3-small
       USAR_EMBEDDING_GATEWAY: "false"
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      # Vazios deixam a API aberta e o hash sem segredo: aceitável só nesta composição local.
+      API_TOKEN: ${API_TOKEN:-}
+      HASH_SEGREDO: ${HASH_SEGREDO:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
