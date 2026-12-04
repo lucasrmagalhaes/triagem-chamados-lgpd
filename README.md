@@ -4,21 +4,42 @@ API que classifica chamados de suporte escritos em português informal (categori
 
 O cenário é o helpdesk interno de uma empresa fictícia de atacado. O sistema de chamados continua dono do texto original; este serviço devolve a triagem e guarda só a versão mascarada.
 
-O repositório roda inteiro sem chave de API e sem Docker: `npm ci && npm run verificar`.
+O repositório roda inteiro sem chave de API e sem Docker:
 
-## Por que este projeto existe
+```bash
+npm ci && npm run verificar
+```
 
-Colocar um LLM para ler chamados de suporte esbarra em três perguntas, e o projeto tenta responder cada uma com código e com medição:
+> **Antes de ler os números:** nenhum LLM rodou aqui, por falta de chave. O que está medido é o que fica em volta do modelo (mascaramento, roteamento, revisão, auditoria) e três classificadores sem modelo que servem de régua. A lista completa do que nunca foi executado está em [docs/LIMITACOES.md](docs/LIMITACOES.md).
 
-| Pergunta | Resposta no repositório | Como é medido |
+## Sumário
+
+- [O que o projeto responde](#o-que-o-projeto-responde)
+- [Como funciona](#como-funciona)
+- [Como rodar](#como-rodar)
+- [Resultados medidos](#resultados-medidos)
+- [Decisões e trade-offs](#decisões-e-trade-offs)
+- [Limitações](#limitações)
+- [API](#api)
+- [Configuração](#configuração)
+- [Postgres e pgvector](#postgres-e-pgvector)
+- [Modelos pagos](#modelos-pagos)
+- [AWS](#aws)
+- [Testes e CI](#testes-e-ci)
+- [Roadmap](#roadmap)
+- [Documentação](#documentação)
+
+## O que o projeto responde
+
+Colocar um LLM para ler chamados de suporte esbarra em três perguntas. O projeto tenta responder cada uma com código e com medição:
+
+| Pergunta | Resposta no repositório | O que foi medido |
 | --- | --- | --- |
-| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira ([ADR 0001](docs/adr/0001-lgpd-mascaramento-e-revisao.md)) | Conjunto adversarial de 77 casos: recall 0,985 (65/66), 81 de 81 trechos legítimos preservados |
-| Quanto dá para automatizar sem errar a fila? | Limiar de confiança escolhido por validação cruzada; abaixo dele, revisão humana | Com meta de 90% de acerto, o baseline automatiza 23% do holdout (13 certos em 14) |
-| O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino, com dois embeddings | Pouco: precisão@4 de 0,263 com o embedding por hash e de 0,313 com um modelo semântico local, contra 0,167 do acaso |
+| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira | Conjunto adversarial de 77 casos: recall de 0,985 (65/66), 81 de 81 trechos legítimos preservados |
+| Quanto dá para automatizar sem errar a fila? | Limiar de confiança escolhido por validação cruzada; abaixo dele, revisão humana | Com meta de 90% de acerto, o melhor baseline automatiza 23% do holdout (13 certos em 14) |
+| O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino, com dois embeddings | Pouco: precisão@4 de 0,263 (hash) e 0,313 (modelo semântico local), contra 0,167 do acaso |
 
-O que **não** foi medido: nenhum modelo pago rodou (não há chave neste ambiente). A tabela de comparação de LLMs está vazia de propósito. Ver [O que nunca rodou](#o-que-nunca-rodou).
-
-## Arquitetura
+## Como funciona
 
 ```mermaid
 flowchart TD
@@ -32,7 +53,8 @@ flowchart TD
   exemplos -->|k = 4 vizinhos| agente[Agente de triagem]
   agente -.->|sem chave| local["heurístico, k-NN ou híbrido"]
   agente -.->|com chave| llm["ToolLoopAgent + saída Zod via AI Gateway"]
-  agente --> limiar{"Confiança maior ou igual ao limiar?"}
+  agente --> politica["Política de fila: recalcula a fila"]
+  politica --> limiar{"Confiança no limiar e fila igual à da política?"}
   limiar -->|sim| fila[Fila operacional]
   limiar -->|não| revisao[Fila de revisão humana]
   fila --> auditoria[("Auditoria: só metadados e hash")]
@@ -43,29 +65,33 @@ flowchart TD
 O fluxo de um `POST /chamados`:
 
 1. Limite de requisições por IP e, se `API_TOKEN` estiver definido, `Authorization: Bearer`.
-2. Mascara o texto e calcula o hash do original (HMAC-SHA256 quando há `HASH_SEGREDO`).
+2. O texto é mascarado e o hash do original é calculado (HMAC-SHA256 quando há `HASH_SEGREDO`).
 3. O guardrail roda o detector de novo. Se sobrar padrão conhecido, a chamada para com 422 e a auditoria grava só o hash e os tipos.
-4. Gera o embedding do texto mascarado e busca até 4 exemplos rotulados.
-5. O agente devolve categoria, prioridade, fila, confiança e uma justificativa curta. A fila gravada é sempre recalculada pela política fixa (`src/agente/politica.ts`) a partir da categoria e da prioridade; se o agente respondeu outra fila, vale a da política e o chamado vai para revisão.
-6. Confiança abaixo do limiar manda o chamado para `fila_revisao`. O modelo não escolhe essa fila.
-7. A auditoria grava a decisão. O corpo guardado é o texto mascarado.
+4. O texto mascarado vira um embedding, que busca até 4 exemplos rotulados.
+5. O agente devolve categoria, prioridade, fila, confiança e uma justificativa curta.
+6. A fila é recalculada por uma política fixa (`src/agente/politica.ts`). Se o agente respondeu outra, vale a da política e o chamado vai para revisão.
+7. Confiança abaixo do limiar também manda para `fila_revisao`. O modelo não escolhe essa fila.
+8. A auditoria grava a decisão. O corpo guardado é o texto mascarado.
 
-Estrutura do código:
+Um chamado tem três estados:
 
-```text
-src/
-  mascaramento/   detector de PII e guardrail (assertSemPii)
-  embeddings/     embedding local por hash e cliente do gateway
-  agente/         heurístico, k-NN, híbrido, agente com AI SDK, política de fila
-  triagem/        pipeline (mascara -> embedding -> vizinhos -> agente -> limiar) e serviço
-  persistencia/   contrato do banco, memória e Postgres com pgvector
-  avaliacao/      métricas, recuperação, curva de limiar, harness local, avaliação de PII
-  http/           controladores NestJS, guardas (token, limite), filtro de erros e contrato OpenAPI
-  dataset/        gerador sintético com semente fixa
-dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (77)
-eval/resultados/  relatórios versionados; o CI falha se divergirem do código
-experimentos/     embedding semântico local, em subpacote à parte (fora do CI)
+```mermaid
+stateDiagram-v2
+  [*] --> classificado: confiança no limiar ou acima
+  [*] --> revisao: confiança abaixo do limiar ou fila divergente
+  revisao --> decidido: decisão humana, uma vez só
 ```
+
+O texto original só existe na memória do processo, enquanto a requisição dura:
+
+| destino | recebe |
+| --- | --- |
+| Embedding e provedor do LLM | texto mascarado |
+| Banco (`chamados`, `exemplos`) | texto mascarado, decisão e hash do original |
+| Auditoria | metadados da decisão; nunca o texto do chamado |
+| Resposta de erro | nenhum conteúdo recebido, só o nome do campo |
+
+Componentes, diagramas de sequência, modelo de dados e o laço de ferramentas do agente estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Como rodar
 
@@ -73,13 +99,14 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 76 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 78 testes, incluindo Postgres com pgvector via PGlite
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
 npm run avaliar:pii   # mascaramento no conjunto adversarial
+npm run exemplos      # regenera docs/EXEMPLOS.md a partir da API
 npm run start:dev     # API em http://localhost:3000, em memória
 ```
 
-`npm run verificar` roda o que o CI roda (lint, tipos, testes com cobertura, dataset, avaliações e build). Quem tem `make` pode usar `make ajuda`.
+`npm run verificar` roda o que o CI roda (lint, tipos, testes com cobertura, dataset, avaliações, exemplos e build). Quem tem `make` pode usar `make ajuda`.
 
 Com a API no ar:
 
@@ -114,39 +141,19 @@ Resposta real do segundo comando (campos de tokens e datas cortados):
 }
 ```
 
-O exemplo é escolhido para mostrar as duas metades do sistema: o mascaramento pegou o CPF com espaços, o telefone com ponto e a assinatura; o classificador sem modelo não achou palavra-chave ("login", "senha"), respondeu com confiança 0,3 e o chamado foi para revisão humana em vez de ir para a fila errada.
+O exemplo mostra as duas metades do sistema. O mascaramento pegou o CPF com espaços, o telefone com ponto e a assinatura. O classificador sem modelo não achou palavra-chave ("login", "senha"), respondeu com confiança 0,3 e o chamado foi para revisão humana em vez de ir para a fila errada.
 
-### Variáveis de ambiente
+O fluxo completo (chamado classificado direto, decisão humana, auditoria, erros 400, 401, 404, 409 e 429) está em [docs/EXEMPLOS.md](docs/EXEMPLOS.md). Aquele arquivo é gerado pela própria API e conferido no CI.
 
-`cp .env.example .env`. Nenhuma é obrigatória para rodar local.
+## Resultados medidos
 
-| variável | padrão | efeito |
-| --- | --- | --- |
-| `API_TOKEN` | vazio | Exige `Authorization: Bearer <token>` em tudo menos `/saude`. Vazio deixa a API aberta, só para uso local (o log avisa) |
-| `HASH_SEGREDO` | vazio | Troca o `hashOriginal` de SHA-256 puro para HMAC-SHA256 |
-| `LIMITE_REQUISICOES_POR_MINUTO` | 120 | Por IP, em memória. 0 desliga |
-| `DATABASE_URL` | vazio | Vazio usa memória. Preenchido usa Postgres com pgvector |
-| `DATABASE_SSL` | false | TLS na conexão com o banco |
-| `LIMIAR_CONFIANCA` | 0.72 | Abaixo disso o chamado vai para revisão |
-| `AGENTE_LOCAL` | `heuristico-local` | Classificador sem chave: também `knn-local` e `hibrido-local` |
-| `AI_GATEWAY_API_KEY` | vazio | Liga o agente com LLM. Nunca foi exercitado com chave real |
+Todo número abaixo vem de um arquivo versionado em `eval/resultados/`, produzido por um comando. Um teste e um passo do CI falham se o arquivo divergir do que o código produz.
 
-## Mascaramento
+### Mascaramento
 
-O detector (`src/mascaramento/mascaramento.ts`) não usa modelo. Ele junta:
+77 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
 
-- **CPF**: com pontuação canônica sempre; com espaços, barra ou só dígitos quando o dígito verificador fecha ou a palavra "cpf" vem antes. Um pedido de 11 dígitos continua no texto.
-- **Telefone**: DDD válido com celular ou fixo, com espaço, ponto, hífen, parênteses ou `+55`; celular sem DDD; fixo sem DDD só depois de rótulo ("telefone:", "zap").
-- **Email**: formato comum, com espaço em volta do `@` ou escrito "arroba".
-- **Nome**: lista de nomes e sobrenomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura ("Att,", "Atenciosamente"), rótulo ("cliente", "sr.", "dona"), sequência de palavras com inicial maiúscula e sobrenome colado em nome conhecido. Lugares ("São Paulo", "porto de Santos") e papéis ("sou o responsável") ficam de fora.
-
-A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exemplos, prompt, ferramenta do agente). Ela protege contra um caminho de código que esqueça de mascarar; **não** protege contra um formato que o detector não conhece.
-
-### Medição
-
-`dataset/pii-adversarial.jsonl` tem 77 casos escritos à mão, com formatos que o gerador do dataset principal não produz, e 17 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
-
-| tipo | antes | depois |
+| tipo | detector original | detector atual |
 | --- | --- | --- |
 | CPF | 0,500 (8/16) | 1,000 (16/16) |
 | email | 0,778 (7/9) | 1,000 (9/9) |
@@ -155,178 +162,78 @@ A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exe
 | **recall total** | **0,394 (26/66)** | **0,985 (65/66)** |
 | trechos legítimos preservados | 77/81 | 81/81 |
 
-Reproduzir: `npm run avaliar:pii` (resultado em `eval/resultados/pii.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII").
+A coluna do detector original foi medida no mesmo conjunto e está registrada no commit `b3f1091`.
 
-**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 77 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
+**Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 77 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 
-### Limites conhecidos
+### Triagem
 
-Passam sem máscara:
+300 chamados sintéticos, 240 no treino e 60 no holdout. O split é por frase-base: nenhum chamado do holdout tem a frase-base no treino. Limiar e receita do embedding foram escolhidos em validação cruzada de 5 dobras no treino; o holdout só mede. Reproduzir: `npm run avaliar`.
 
-- nome em minúscula, fora da lista e sem frase de apresentação: "quem abriu foi o kevin" (é o caso que falha no conjunto);
-- nome isolado com maiúscula sem rótulo nem "do/da" depois: "Kelly pediu acesso";
-- outros dados pessoais que o detector nem tenta: RG, endereço, data de nascimento, número de cartão, chave Pix aleatória.
+| classificador sem modelo | categoria no holdout | IC 95% | categoria na validação cruzada | prioridade no holdout |
+| --- | --- | --- | --- | --- |
+| `heuristico-local` (palavras-chave) | 0,667 (40/60) | 0,541 a 0,773 | 0,608 | 0,433 |
+| `hibrido-local` (palavras-chave e vizinhos) | 0,517 (31/60) | 0,393 a 0,638 | 0,592 | 0,517 |
+| `knn-local` (só vizinhos) | 0,250 (15/60) | 0,158 a 0,372 | 0,421 | 0,467 |
 
-Falsos positivos que mudam o texto:
+O acaso é 0,167 (seis categorias balanceadas).
 
-- nome próprio de empresa ou evento com duas maiúsculas vira nome: "Black Friday" e "Casas Bahia" viram `[NOME_1]`;
-- número com espaços cujo dígito verificador fecha por coincidência vira CPF: "pedido 123 456 789 09";
-- número de 10 dígitos com separador e DDD válido vira telefone: "nota 11 3456-7890".
+Limiar de confiança, com a regra "menor limiar em que os automatizados acertam pelo menos 90% na validação cruzada":
 
-O `hashOriginal` sem `HASH_SEGREDO` é um SHA-256 puro de um texto curto: quem lê o banco consegue testar CPFs candidatos contra ele. Em qualquer ambiente que não seja a máquina local, defina o segredo.
+| classificador | limiar | automatizados no holdout | acerto dos automatizados |
+| --- | --- | --- | --- |
+| `heuristico-local` | 0,70 | 0,233 (14/60) | 0,929 (13/14) |
+| `hibrido-local` | 0,50 | 0,183 (11/60) | 0,909 (10/11) |
+| `knn-local` | nenhum chega a 90% | | |
 
-O caminho de produção para nome é um modelo de NER rodando localmente, antes do provedor. O detector por regras fica como segunda camada e como guardrail.
+Recuperação dos 4 vizinhos, medida sozinha (acerto: vizinho com a mesma categoria):
 
-## Avaliação da triagem
+| embedding | conjunto | precisão@4 | acerto@4 | MRR |
+| --- | --- | --- | --- | --- |
+| hash local (padrão) | holdout | 0,263 | 0,717 | 0,503 |
+| hash local (padrão) | validação cruzada | 0,342 | 0,754 | 0,542 |
+| `multilingual-e5-small`, local | holdout | 0,313 | 0,800 | 0,528 |
+| `multilingual-e5-small`, local | validação cruzada | 0,287 | 0,688 | 0,479 |
 
-### Dataset
-
-`dataset/chamados.jsonl` tem 300 chamados sintéticos, gerados por `npm run dataset` com semente 42. 146 trazem CPF, email, telefone ou nome inventados. O texto varia de uma frase curta a um relato com saudação, contexto e ruído, com gíria, erro de digitação e dois assuntos no mesmo chamado.
-
-| tipo | quantidade | o que é |
-| --- | --- | --- |
-| direto | 123 | um assunto, com vocabulário e tamanho variados |
-| misto | 99 | dois assuntos. O rótulo é o principal |
-| ambíguo | 78 | duas leituras defensáveis. O rótulo é a intenção de quem escreveu a cena |
-
-Categorias: acesso, pagamento, bug, cadastro, entrega, dúvida. Prioridades: baixa, média, alta, urgente.
-
-### Protocolo
-
-- **Holdout por frase-base.** O gerador monta cada chamado a partir de uma frase-base (178 no total) e varia saudação, gíria e PII em volta. Cada chamado carrega o campo `grupo`, e o split é por grupo: 240 chamados no treino, 60 no holdout (10 por categoria, 37 grupos), e nenhum chamado do holdout tem a frase-base no treino. Na versão anterior do split, 47 dos 61 itens do holdout tinham.
-- **O holdout não escolhe nada.** Limiar e receita do embedding foram decididos em validação cruzada de 5 dobras por grupo, só no treino. O holdout só mede.
-- **Intervalo junto do ponto.** Com 60 itens, a acurácia vem com intervalo de Wilson de 95%.
-- **Determinístico.** `npm run avaliar` produz sempre o mesmo `eval/resultados/ultimo.json`. O arquivo é versionado, um teste compara com o que o código produz e o CI falha em caso de divergência. Todo número abaixo está nesse arquivo.
-
-### Classificadores sem modelo
-
-Os três rodam sem rede e sem custo. `heuristico-local` conta palavras-chave e ignora os vizinhos. `knn-local` vota só com os 4 vizinhos recuperados e ignora o texto. `hibrido-local` soma as duas fontes com peso igual.
-
-| classificador | categoria no holdout | IC 95% | F1 macro | categoria na validação cruzada (n=240) | prioridade no holdout |
-| --- | --- | --- | --- | --- | --- |
-| `heuristico-local` | 0,667 (40/60) | 0,541 a 0,773 | 0,686 | 0,608 | 0,433 |
-| `hibrido-local` | 0,517 (31/60) | 0,393 a 0,638 | 0,518 | 0,592 | 0,517 |
-| `knn-local` | 0,250 (15/60) | 0,158 a 0,372 | 0,255 | 0,421 | 0,467 |
-
-O acaso é 0,167 em categoria (seis classes balanceadas).
-
-### Recuperação (a busca vetorial sozinha)
-
-Consulta: o chamado mascarado. Acerto: vizinho com a mesma categoria. k = 4, que é o que o agente recebe.
-
-| conjunto | precisão@4 | acerto@4 | MRR | primeiro vizinho certo | precisão ao acaso |
-| --- | --- | --- | --- | --- | --- |
-| holdout (n=60) | 0,263 | 0,717 | 0,503 | 0,350 | 0,167 |
-| validação cruzada (n=240) | 0,342 | 0,754 | 0,542 | 0,408 | 0,167 |
-
-A suspeita natural é que o culpado seja o embedding por hash. Para testar, [um experimento à parte](experimentos/embedding-semantico/README.md) repete a mesma avaliação com um modelo semântico rodando na máquina (`multilingual-e5-small`, sem API):
-
-| embedding | conjunto | precisão@4 | acerto@4 | MRR | `knn-local` | `hibrido-local` |
-| --- | --- | --- | --- | --- | --- | --- |
-| hash local | holdout | 0,263 | 0,717 | 0,503 | 0,250 | 0,517 |
-| e5-small | holdout | 0,313 | 0,800 | 0,528 | 0,450 | 0,650 |
-| hash local | validação cruzada | 0,342 | 0,754 | 0,542 | 0,421 | 0,592 |
-| e5-small | validação cruzada | 0,287 | 0,688 | 0,479 | 0,362 | 0,550 |
-
-O modelo semântico sobe no holdout e cai na validação cruzada (onde a receita do hash foi ajustada, o que a favorece). Em nenhum dos dois conjuntos um classificador por vizinhos passa do heurístico, e com o e5 nenhum limiar chega à meta de 90%. Indexar por frase em vez de pelo chamado inteiro piorou os dois embeddings. Esses números estão em `eval/resultados/embedding-semantico.json` e `recuperacao-por-frase.json`; ficam fora da conferência do CI porque dependem de um modelo de 470 MB.
+As linhas do e5 vêm de um [experimento à parte](experimentos/embedding-semantico/README.md), fora do CI porque depende de um modelo de 470 MB.
 
 ### O que os números dizem
 
-1. **O few-shot por vizinhos não se sustenta neste dataset, com nenhum dos dois embeddings.** Em média, de um quarto a um terço dos vizinhos tem a categoria do chamado. Trocar o vetor lexical por um semântico não mudou a conclusão, então o gargalo parece ser o dado: chamados curtos, com saudação e ruído, e mais da metade com dois assuntos ou duas leituras. O split antigo deixava 47 dos 61 itens com a frase-base no treino, que é exatamente o caso que favorece essa busca. O que isso **não** mede é um LLM lendo os vizinhos: vizinho de categoria errada ainda pode ajudar quem lê o texto, e o k-NN só conta votos. O caminho com `USAR_EMBEDDING_GATEWAY=true` existe e não foi medido.
-2. **O baseline lexical é um piso, não um produto.** 0,667 de acurácia, com intervalo de 0,541 a 0,773. Por tipo de chamado: direto 0,800 (16/20), ambíguo 0,818 (18/22), misto 0,333 (6/18). O chamado com dois assuntos derruba um contador de palavras, porque o segundo assunto também tem palavra-chave.
-3. **Prioridade quase não é detectável por palavra.** O heurístico responde "média" quando não vê "urgente", "hoje" ou "sem pressa": recall de 1,000 em média e de 0,095 em alta. A urgência está na situação descrita, que é onde um LLM deveria ganhar.
-4. **A validação cruzada e o holdout discordam no k-NN** (0,421 contra 0,250). Com 60 itens os intervalos quase se tocam; a leitura honesta é que o holdout é pequeno e que nenhum dos dois números recomenda esse classificador.
-5. **A métrica de fila acrescenta pouco.** O rótulo de fila sai da mesma política usada na previsão, então ela acompanha a categoria (0,667 no heurístico).
+1. **O baseline lexical é um piso, não um produto.** 0,667 de acerto, com intervalo de 0,541 a 0,773. Em chamados com dois assuntos ele cai para 0,333 (6/18): o segundo assunto também tem palavra-chave.
+2. **Com meta de 90%, automatiza-se cerca de um quarto.** Os outros três quartos vão para pessoas. O único erro entre os 14 automatizados é um chamado misto, analisado em [docs/AVALIACAO.md](docs/AVALIACAO.md#onde-o-baseline-erra).
+3. **O few-shot por vizinhos não se sustenta neste dataset.** De um quarto a um terço dos vizinhos tem a categoria certa, e trocar o vetor lexical por um modelo semântico não mudou a conclusão. O que isso não mede é um LLM lendo os vizinhos.
+4. **Prioridade quase não é detectável por palavra.** O heurístico responde "média" quando não vê "urgente" ou "hoje": recall de 0,095 em prioridade alta. É onde um LLM deveria ganhar.
+5. **A confiança não é calibrada.** O ECE do heurístico é 0,270. Ela ordena bem no topo, o que basta para o limiar, mas não é uma probabilidade.
 
-Por categoria, no `heuristico-local`:
+Protocolo, matriz de confusão, curva de limiar, calibração e análise de erros estão em [docs/AVALIACAO.md](docs/AVALIACAO.md).
 
-| classe | precisão | recall | F1 | suporte |
-| --- | --- | --- | --- | --- |
-| acesso | 1,000 | 0,800 | 0,889 | 10 |
-| pagamento | 1,000 | 0,800 | 0,889 | 10 |
-| bug | 0,778 | 0,700 | 0,737 | 10 |
-| cadastro | 0,545 | 0,600 | 0,571 | 10 |
-| entrega | 0,667 | 0,600 | 0,632 | 10 |
-| dúvida | 0,333 | 0,500 | 0,400 | 10 |
+## Decisões e trade-offs
 
-"Dúvida" é a classe de fuga: sem palavra-chave, o heurístico cai nela, e por isso a precisão é baixa.
+As quatro primeiras têm um registro próprio em [docs/adr](docs/adr/README.md), com as alternativas descartadas.
 
-### Onde o baseline erra
-
-O relatório lista os erros do holdout um a um (`modelos[].erros` em `ultimo.json`). No `heuristico-local` são 20: 12 em chamados mistos, 4 em diretos e 4 em ambíguos. As confusões mais comuns são cadastro lido como dúvida (4) e dúvida lida como cadastro (3).
-
-O erro com maior confiança (0,787, acima do limiar) é o `ch-0246`, rotulado como entrega e previsto como cadastro:
-
-> meu cpf e [CPF_1]. vei boa tarde. na abertura da loja. a loja amanheceu sem mercadoria, o caminhao nao apareceu. nao sei se importa, mas o cnpj da filial nova tambem nao consta
-
-O assunto principal ("o caminhão não apareceu") não tem palavra-chave de entrega; o comentário lateral tem "cnpj" e "filial", que são de cadastro. É o único dos 14 chamados automatizados que vai para a fila errada, e é o tipo de caso em que ler a frase inteira decide, não contar termos.
-
-### Calibração da confiança
-
-Um limiar só faz sentido se a confiança disser alguma coisa sobre o acerto. O relatório traz o erro de calibração esperado (ECE, 10 faixas): a diferença média entre a confiança declarada e a taxa de acerto de cada faixa.
-
-| classificador | ECE no holdout | ECE na validação cruzada |
+| Decisão | Por quê | O que custa |
 | --- | --- | --- |
-| `heuristico-local` | 0,270 | 0,253 |
-| `hibrido-local` | 0,241 | 0,263 |
-| `knn-local` | 0,265 | 0,109 |
+| Mascarar por regras, sem NER ([ADR 0001](docs/adr/0001-lgpd-mascaramento-e-revisao.md)) | Determinístico, auditável, sem dependência e sem mandar texto para outro serviço | Nome fora de padrão passa. Em produção, NER local viria antes |
+| O modelo não escolhe a fila de revisão ([ADR 0001](docs/adr/0001-lgpd-mascaramento-e-revisao.md)) | Revisão é regra de negócio (limiar), auditável e fora do prompt | O limiar precisa de calibração por modelo |
+| Fila recalculada pela política depois do agente ([ADR 0002](docs/adr/0002-fila-pela-politica.md)) | Um modelo confuso ou manipulado pelo texto do chamado não escolhe o roteamento | A métrica de fila deixa de ser independente da de categoria |
+| Holdout por grupo, limiar por validação cruzada, resultado versionado ([ADR 0003](docs/adr/0003-protocolo-de-avaliacao.md)) | Sem isso o few-shot vê o gêmeo do item avaliado e o README envelhece sem ninguém notar | Holdout de 60 itens, intervalos largos; mudar comportamento exige commitar o relatório novo |
+| Embedding por hash como padrão ([ADR 0004](docs/adr/0004-embedding-local-como-padrao.md)) | Roda sem chave nem download, e o modelo semântico testado não foi melhor na validação cruzada | Recuperação fraca, medida acima |
+| O guardrail usa o mesmo detector do mascaramento | Barra qualquer caminho de código que esqueça de mascarar, sem custo | Não cobre o que o detector não conhece |
+| Contrato OpenAPI gerado dos esquemas Zod | O documento não envelhece: um teste valida as respostas reais contra ele | Esquemas de resposta estritos, que quebram o teste a cada campo novo |
+| PGlite nos testes | Exercita SQL, pgvector e o driver `pg` sem Docker | Não é um servidor Postgres: sem TLS e sem concorrência real |
+| Biome no lugar de ESLint | O `typescript-eslint` ainda não aceita TypeScript 7 | Menos regras específicas de TypeScript |
+| Token único e limite em memória | Fecha a API com o mínimo de peças | Sem usuários nem papéis; o limite vale por instância |
 
-Um ECE de 0,25 é alto: a confiança do heurístico é uma função da margem entre contagens de palavras, não uma probabilidade. Ela **ordena** os chamados bem o bastante para o limiar funcionar no topo (13 certos em 14), mas não deve ser lida como "70% de chance de estar certo". Para um LLM, a mesma medida diria se a confiança que ele declara serve para alguma coisa.
+## Limitações
 
-### Limiar de confiança
+As que mais pesam. A lista completa está em [docs/LIMITACOES.md](docs/LIMITACOES.md).
 
-Regra de escolha: o menor limiar em que, na validação cruzada do treino, os chamados automatizados acertam a categoria em pelo menos 90% dos casos (com no mínimo 10 chamados acima do limiar).
-
-| classificador | limiar escolhido | cobertura na validação cruzada | acerto dos automatizados | cobertura no holdout | acerto dos automatizados |
-| --- | --- | --- | --- | --- | --- |
-| `heuristico-local` | 0,70 | 0,242 (58/240) | 0,931 | 0,233 (14/60) | 0,929 (13/14) |
-| `hibrido-local` | 0,50 | 0,229 (55/240) | 0,927 | 0,183 (11/60) | 0,909 (10/11) |
-| `knn-local` | nenhum | nenhum limiar chega a 90% | | | |
-
-Leitura: com este baseline e meta de 90%, automatiza-se cerca de um quarto dos chamados e três quartos vão para pessoas. O padrão da API, 0,72, cai no mesmo ponto da curva do heurístico (os mesmos 14 chamados passam). A curva completa de cobertura contra acerto, de 0,05 em 0,05, está em `ultimo.json` (`curvaHoldout` e `validacaoCruzada.curva`).
-
-O limiar é por classificador. Para um LLM, 0,72 **não** foi calibrado: a confiança que o modelo declara precisa passar pela mesma curva antes de valer alguma coisa.
-
-## Postgres e pgvector
-
-O padrão é memória. Com `DATABASE_URL`, a API usa Postgres com a extensão `vector` (índice HNSW por cosseno).
-
-```bash
-docker compose up -d postgres
-cp .env.example .env          # e preencha DATABASE_URL
-npm run migrar
-npm run seed
-npm run start:dev
-```
-
-`npm run seed` grava só o texto mascarado. O identificador do embedding fica na tabela `metadados`: se o vetor gravado for de outra receita ou outro modelo, `/saude` mostra `exemplos: "incompativel"` e a busca de vizinhos desliga, em vez de devolver vizinhos sem sentido.
-
-**O que foi executado.** Nesta máquina não há Docker. O caminho Postgres roda nos testes contra o [PGlite](https://pglite.dev) (Postgres compilado para WASM) com pgvector, exposto por TCP, e o código de produção conecta com o driver `pg` de verdade. Um contrato único (`src/persistencia/banco.spec.ts`) roda nas duas implementações, e `src/http/api.postgres.spec.ts` sobe a API sobre ele, faz o seed, classifica e reinicia. Esse contrato já pegou uma divergência real (a auditoria do Postgres devolvia os eventos mais antigos e a memória, os mais recentes).
-
-**O que não foi.** `docker compose up`, o `Dockerfile` e um servidor Postgres de verdade. O PGlite não tem TLS e multiplexa as conexões, então pool sob concorrência e `DATABASE_SSL=true` continuam sem execução. A imagem foi revisada por leitura.
-
-## Modelos pagos
-
-O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`), que exercita o laço inteiro: o modelo chama as duas ferramentas, recebe os resultados e devolve a saída estruturada. Os testes conferem que texto com CPF não chega ao modelo, que saída fora do esquema vira erro e não triagem, e o que acontece quando o modelo é manipulado.
-
-**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Duas defesas, nenhuma delas dependente da boa vontade do modelo: o texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado (e a marca é removida do texto para ele não fechar o bloco); e o que o modelo responde não decide o roteamento sozinho, porque a fila é recalculada pela política e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. Um chamado que convença o modelo a trocar a **categoria** com confiança alta ainda passa: isso só se mede com um modelo de verdade e um conjunto de ataques, o que não foi feito.
-
-```bash
-AI_GATEWAY_API_KEY=... AVALIACAO_REAL=true npm run avaliar
-```
-
-Esse comando roda os três modelos no mesmo holdout e grava `eval/resultados/gateway.json` com acurácia, F1, tokens e custo estimado. **Nunca foi executado.** A tabela fica vazia até alguém rodar com chave:
-
-| modelo | USD por 1M tokens, entrada / saída | acurácia categoria | F1 macro | taxa de revisão | custo no holdout |
-| --- | --- | --- | --- | --- | --- |
-| `heuristico-local` | 0 | 0,667 | 0,686 | 0,767 | 0 |
-| `openai/gpt-5-nano` | 0,05 / 0,40 | | | | |
-| `google/gemini-2.5-flash-lite` | 0,10 / 0,40 | | | | |
-| `anthropic/claude-haiku-4.5` | 1,00 / 5,00 | | | | |
-
-Preços do catálogo `https://ai-gateway.vercel.sh/v1/models`, conferidos em 20/11/2026. Com rede, o script tenta atualizar a tabela ao vivo.
-
-Langfuse: com `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, os traces do agente saem por OpenTelemetry. O que segue já passou pelo mascaramento, e `LANGFUSE_REGISTRAR_CONTEUDO=false` tira até o texto mascarado. Também nunca rodou com chave.
+- **Nenhum LLM foi executado.** O agente com AI SDK roda só nos testes, com modelo simulado. Não há número de qualidade, custo ou latência de modelo.
+- **O dataset é sintético e o holdout tem 60 itens.** Os números medem o código neste conjunto, não o desempenho em chamados reais.
+- **O mascaramento é por regras.** Nome em minúscula fora da lista passa; RG, endereço e cartão não são procurados. O recall de 0,985 é de um conjunto de regressão.
+- **Injeção de prompt está coberta só na fila.** Um chamado que convença o modelo a trocar a categoria com confiança alta passa, e isso não foi medido.
+- **Docker, Postgres de verdade, Terraform e o workflow no GitHub nunca rodaram.** O caminho Postgres é exercitado com PGlite.
+- **Sem operação de produção:** triagem síncrona dentro da requisição, token único, limite em memória, sem expurgo de dados.
 
 ## API
 
@@ -346,28 +253,65 @@ O contrato não é escrito à mão: `src/http/contrato.ts` gera o documento dos 
 
 `referenciaExterna` é o código do chamado no helpdesk. Ela é guardada crua, então só aceita formato de código (`HD-2026/00123`) e é recusada se o detector reconhecer dado pessoal nela.
 
-## Decisões e trade-offs
+## Configuração
 
-| Decisão | Por quê | O que custa |
+`cp .env.example .env`. Nenhuma variável é obrigatória para rodar local.
+
+| variável | padrão | efeito |
 | --- | --- | --- |
-| Mascarar por regras, sem NER | Determinístico, auditável, sem dependência e sem mandar texto para outro serviço | Nome fora de padrão passa. Em produção, NER local viria antes |
-| O guardrail usa o mesmo detector | Barra qualquer caminho de código que esqueça de mascarar, sem custo | Não cobre o que o detector não conhece |
-| O modelo não escolhe a fila de revisão | Revisão é regra de negócio (limiar), auditável e fora do prompt | O limiar precisa de calibração por modelo |
-| Fila por política fixa, oferecida ao agente como ferramenta e recalculada depois dele | A regra de roteamento muda sem retreinar nem reescrever prompt, e um modelo manipulado não escolhe a fila | A métrica de fila deixa de ser independente da de categoria |
-| Embedding local por hash como padrão | O repositório roda e é testável sem chave nem download de modelo; o modelo semântico testado não foi melhor na validação cruzada | Qualidade de recuperação baixa, medida acima |
-| Holdout por grupo e limiar por validação cruzada | Sem isso o few-shot vê o gêmeo do item avaliado | Holdout de 60 itens: intervalos largos |
-| Resultados versionados e conferidos no CI | O README não envelhece sem alguém notar | Mudança de comportamento exige commitar o relatório novo |
-| PGlite nos testes | Exercita SQL, pgvector e o driver `pg` sem Docker | Não é um servidor Postgres: sem TLS e sem concorrência real |
-| Biome no lugar de ESLint | O `typescript-eslint` ainda não aceita TypeScript 7 | Menos regras específicas de TypeScript |
-| Token único e limite em memória | Fecha a API com o mínimo de peças | Sem usuários nem papéis; o limite vale por instância |
+| `API_TOKEN` | vazio | Exige `Authorization: Bearer <token>` em tudo menos `/saude` e `/openapi.json`. Vazio deixa a API aberta, só para uso local (o log avisa) |
+| `HASH_SEGREDO` | vazio | Troca o `hashOriginal` de SHA-256 puro para HMAC-SHA256 |
+| `LIMITE_REQUISICOES_POR_MINUTO` | 120 | Por IP, em memória. 0 desliga |
+| `DATABASE_URL` | vazio | Vazio usa memória. Preenchido usa Postgres com pgvector |
+| `DATABASE_SSL` | false | TLS na conexão com o banco |
+| `LIMIAR_CONFIANCA` | 0.72 | Abaixo disso o chamado vai para revisão |
+| `AGENTE_LOCAL` | `heuristico-local` | Classificador sem chave: também `knn-local` e `hibrido-local` |
+| `AI_GATEWAY_API_KEY` | vazio | Liga o agente com LLM. Nunca foi exercitado com chave real |
 
-## O que nunca rodou
+As demais (modelos, embedding do gateway, Langfuse) estão comentadas no `.env.example`.
 
-- Os três modelos pagos, o embedding do gateway e o Langfuse (sem chave).
-- `docker build`, `docker compose up` e um servidor Postgres de verdade (sem Docker nesta máquina).
-- O Terraform de `infra/terraform` (sem conta AWS; também não passou por `terraform validate`).
-- O `Makefile` (sem `make` nesta máquina; cada alvo só chama um script `npm` que foi executado).
-- O workflow do GitHub Actions no próprio GitHub. Os mesmos passos passam localmente com `npm run verificar`.
+## Postgres e pgvector
+
+O padrão é memória. Com `DATABASE_URL`, a API usa Postgres com a extensão `vector` (índice HNSW por cosseno).
+
+```bash
+docker compose up -d postgres
+cp .env.example .env          # e preencha DATABASE_URL
+npm run migrar
+npm run seed
+npm run start:dev
+```
+
+`npm run seed` grava só o texto mascarado. O identificador do embedding fica na tabela `metadados`: se o vetor gravado for de outra receita ou outro modelo, `/saude` mostra `exemplos: "incompativel"` e a busca de vizinhos desliga, em vez de devolver vizinhos sem sentido.
+
+**O que foi executado.** Nesta máquina não há Docker. O caminho Postgres roda nos testes contra o [PGlite](https://pglite.dev) (Postgres compilado para WASM) com pgvector, exposto por TCP, e o código de produção conecta com o driver `pg` de verdade. Um contrato único (`src/persistencia/banco.spec.ts`) roda nas duas implementações, e `src/http/api.postgres.spec.ts` sobe a API sobre ele, faz o seed, classifica e reinicia. Esse contrato já pegou uma divergência real: a auditoria do Postgres devolvia os eventos mais antigos e a de memória, os mais recentes.
+
+**O que não foi.** `docker compose up`, o `Dockerfile` e um servidor Postgres de verdade. O PGlite não tem TLS e multiplexa as conexões, então pool sob concorrência e `DATABASE_SSL=true` continuam sem execução. A imagem foi revisada por leitura.
+
+## Modelos pagos
+
+O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`), que exercita o laço inteiro: o modelo chama as duas ferramentas, recebe os resultados e devolve a saída estruturada. Os testes conferem que texto com CPF não chega ao modelo, que saída fora do esquema vira erro e não triagem, e o que acontece quando o modelo é manipulado.
+
+**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Há duas defesas, e nenhuma depende da boa vontade do modelo. O texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado. E a resposta do modelo não decide o roteamento sozinha: a fila é recalculada pela política, e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. Um chamado que convença o modelo a trocar a **categoria** com confiança alta ainda passa. Isso só se mede com um modelo de verdade e um conjunto de ataques, o que não foi feito.
+
+```bash
+AI_GATEWAY_API_KEY=... AVALIACAO_REAL=true npm run avaliar
+```
+
+Esse comando roda os três modelos no mesmo holdout e grava `eval/resultados/gateway.json` com acurácia, F1, tokens e custo estimado. **Nunca foi executado.** A tabela fica vazia até alguém rodar com chave:
+
+| modelo | USD por 1M tokens, entrada / saída | acurácia categoria | F1 macro | taxa de revisão | custo no holdout |
+| --- | --- | --- | --- | --- | --- |
+| `heuristico-local` | 0 | 0,667 | 0,686 | 0,767 | 0 |
+| `openai/gpt-5-nano` | 0,05 / 0,40 | | | | |
+| `google/gemini-2.5-flash-lite` | 0,10 / 0,40 | | | | |
+| `anthropic/claude-haiku-4.5` | 1,00 / 5,00 | | | | |
+
+Preços do catálogo `https://ai-gateway.vercel.sh/v1/models`, conferidos em 20/11/2026. Com rede, o script tenta atualizar a tabela ao vivo.
+
+O limiar é por classificador. Para um LLM, 0,72 **não** foi calibrado: a confiança que o modelo declara precisa passar pela mesma curva antes de valer alguma coisa.
+
+Langfuse: com `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY`, os traces do agente saem por OpenTelemetry. O que segue já passou pelo mascaramento, e `LANGFUSE_REGISTRAR_CONTEUDO=false` tira até o texto mascarado. Também nunca rodou com chave.
 
 ## AWS
 
@@ -388,29 +332,65 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **76 testes em 14 arquivos**, cerca de 5 segundos, sem rede. Cobertura de linhas perto de 90%, com piso de 85% no `vitest.config.mts`.
-- O que eles cobrem: mascaramento e conjunto adversarial; idempotência do mascaramento nos 377 textos dos dois conjuntos; pipeline com agente espião (nada cru chega ao embedding nem ao modelo); agente com AI SDK simulado (laço de ferramentas, saída fora do esquema, modelo manipulado); k-NN e híbrido; métricas, curva de limiar, calibração e recuperação; contrato OpenAPI contra as respostas reais; contrato do banco em memória e em Postgres; API HTTP em memória e sobre Postgres (token, limite, validações, conflito de decisão); contrato do dataset e do split por grupo; configuração.
-- **CI** (`.github/workflows/ci.yml`): lint e formatação (Biome), tipos (`tsc` em modo `strict`), testes com cobertura, geração do dataset, as duas avaliações, `git diff --exit-code` em `dataset/` e `eval/resultados/`, e build.
+- **78 testes em 15 arquivos**, cerca de 5 segundos, sem rede. Cobertura de linhas perto de 92%, com piso de 85% no `vitest.config.mts`.
+- O que eles cobrem:
+  - mascaramento, conjunto adversarial e idempotência nos 377 textos dos dois conjuntos;
+  - pipeline com agente espião: nada cru chega ao embedding nem ao modelo;
+  - agente com AI SDK simulado: laço de ferramentas, saída fora do esquema, modelo manipulado;
+  - k-NN e híbrido; métricas, curva de limiar, calibração e recuperação;
+  - contrato do banco em memória e em Postgres;
+  - API HTTP em memória e sobre Postgres: token, limite, validações, conflito de decisão;
+  - contrato OpenAPI contra as respostas reais;
+  - contrato do dataset, do split por grupo e da configuração;
+  - links e âncoras de toda a documentação.
+- **CI** (`.github/workflows/ci.yml`): lint e formatação (Biome), tipos (`tsc` em modo `strict`), testes com cobertura, geração do dataset, as duas avaliações, os exemplos da documentação, `git diff --exit-code` em `dataset/`, `eval/resultados/` e `docs/EXEMPLOS.md`, e build.
 
 Dependências: as faixas do `package.json` são travadas pelo `package-lock.json`, e CI e Docker instalam com `npm ci`.
+
+Estrutura do código:
+
+```text
+src/
+  mascaramento/   detector de PII e guardrail (assertSemPii)
+  embeddings/     embedding local por hash e cliente do gateway
+  agente/         heurístico, k-NN, híbrido, agente com AI SDK, política de fila
+  triagem/        pipeline (mascara -> embedding -> vizinhos -> agente -> política -> limiar) e serviço
+  persistencia/   contrato do banco, memória e Postgres com pgvector
+  avaliacao/      métricas, recuperação, curva de limiar, harness local, avaliação de PII
+  http/           controladores NestJS, guardas (token, limite), filtro de erros e contrato OpenAPI
+  dataset/        gerador sintético com semente fixa
+scripts/          dataset, avaliações, exemplos da documentação, migração e seed
+dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (77)
+eval/resultados/  relatórios versionados; o CI falha se divergirem do código
+experimentos/     embedding semântico local, em subpacote à parte (fora do CI)
+docs/             arquitetura, avaliação, mascaramento, exemplos, limitações e ADRs
+```
 
 ## Roadmap
 
 1. Rodar os três modelos no holdout por grupo e preencher custo contra acurácia; calibrar o limiar de cada um pela mesma curva.
-2. Medir a recuperação com um embedding maior e com reranker, e principalmente com dado real: o modelo semântico pequeno já foi testado e não resolveu.
+2. Conjunto de ataques de injeção de prompt, medido contra um modelo de verdade.
 3. NER local para nome antes das regras, medido no conjunto adversarial e em uma amostra real anonimizada.
 4. Trocar o conjunto sintético por chamados reais anonimizados, rotulados com o time de suporte, com holdout maior.
-5. Usuários e papéis no lugar do token único; limite de requisições na borda.
-6. Texto original criptografado com KMS em base separada da que o modelo enxerga.
-7. Validar o Terraform e a imagem em uma conta de verdade; HTTPS no balanceador.
-8. Acompanhar drift semanal da distribuição de categorias e da taxa de revisão.
+5. Medir a recuperação com um embedding maior e com reranker: o modelo semântico pequeno já foi testado e não resolveu.
+6. Usuários e papéis no lugar do token único; limite de requisições na borda.
+7. Texto original criptografado com KMS em base separada da que o modelo enxerga.
+8. Validar o Terraform e a imagem em uma conta de verdade; HTTPS no balanceador.
+9. Acompanhar drift semanal da distribuição de categorias e da taxa de revisão.
 
-## Documentos
+## Documentação
 
-- [ADR 0001: mascarar antes do modelo e revisar o que o modelo não sustenta](docs/adr/0001-lgpd-mascaramento-e-revisao.md)
-- [Experimento com embedding semântico local](experimentos/embedding-semantico/README.md)
-- [Auditoria do repositório](docs/AUDITORIA.md)
-- [Como contribuir](CONTRIBUTING.md)
+| documento | para quê |
+| --- | --- |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Componentes, sequência de um chamado, quem enxerga o quê, estados, modelo de dados |
+| [docs/AVALIACAO.md](docs/AVALIACAO.md) | Protocolo, resultados completos, curva de limiar, calibração, análise de erros |
+| [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md) | Regras do detector, exemplos reais, medição e limites |
+| [docs/EXEMPLOS.md](docs/EXEMPLOS.md) | Requisições e respostas reais, geradas pela API e conferidas no CI |
+| [docs/LIMITACOES.md](docs/LIMITACOES.md) | O que nunca rodou e onde o projeto para |
+| [docs/adr](docs/adr/README.md) | Decisões de arquitetura, com alternativas descartadas |
+| [experimentos/embedding-semantico](experimentos/embedding-semantico/README.md) | A mesma avaliação com um modelo de embedding local |
+| [docs/AUDITORIA.md](docs/AUDITORIA.md) | Auditoria do repositório: o que foi encontrado e o que foi feito |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Como contribuir e as regras do repositório |
 
 ## Licença
 
