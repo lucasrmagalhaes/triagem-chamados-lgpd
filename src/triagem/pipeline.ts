@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { AgenteTriagem } from '../agente/tipos';
+import { filaPorPolitica } from '../agente/politica';
 import { EXEMPLOS_K, FILA_REVISAO, type FilaEfetiva, type FilaModelo } from '../dominio/taxonomia';
-import type { ServicoEmbedding } from '../embeddings/servico';
+import type { Embutidor } from '../embeddings/servico';
 import { assertSemPii, mascararTexto, type TipoPii } from '../mascaramento/mascaramento';
 import type { Banco, RegistroChamado } from '../persistencia/tipos';
 
@@ -12,6 +13,9 @@ export type DecisaoTriagem = {
   categoria: RegistroChamado['categoria'];
   prioridade: RegistroChamado['prioridade'];
   filaPrevista: FilaModelo;
+  /** Fila que o agente respondeu. Quando difere da politica, vale a politica e o chamado vai para revisao. */
+  filaDoAgente: FilaModelo;
+  filaDivergente: boolean;
   filaEfetiva: FilaEfetiva;
   confianca: number;
   limiar: number;
@@ -26,7 +30,7 @@ export type DecisaoTriagem = {
 
 export class PipelineTriagem {
   constructor(
-    private readonly embeddings: ServicoEmbedding,
+    private readonly embeddings: Embutidor,
     private readonly banco: Banco,
     private readonly agente: AgenteTriagem,
     private readonly limiar: number,
@@ -45,15 +49,21 @@ export class PipelineTriagem {
     const exemplos = await this.banco.buscarExemplos(vetor, EXEMPLOS_K);
     for (const exemplo of exemplos) assertSemPii(exemplo.textoMascarado);
     const resultado = await this.agente.classificar({ textoMascarado: mascara.texto, exemplos });
-    const revisaoHumana = resultado.confianca < this.limiar;
+    // A fila e regra de negocio: sai da politica aplicada a categoria e a prioridade que o agente deu.
+    // Um modelo confuso, ou um chamado escrito para manipular o modelo, nao escolhe a fila sozinho.
+    const filaPrevista = filaPorPolitica(resultado.categoria, mascara.texto, resultado.prioridade);
+    const filaDivergente = resultado.fila !== filaPrevista;
+    const revisaoHumana = resultado.confianca < this.limiar || filaDivergente;
     return {
       hashOriginal: this.hash(texto),
       textoMascarado: mascara.texto,
       tiposPii: mascara.tipos,
       categoria: resultado.categoria,
       prioridade: resultado.prioridade,
-      filaPrevista: resultado.fila,
-      filaEfetiva: revisaoHumana ? FILA_REVISAO : resultado.fila,
+      filaPrevista,
+      filaDoAgente: resultado.fila,
+      filaDivergente,
+      filaEfetiva: revisaoHumana ? FILA_REVISAO : filaPrevista,
       confianca: resultado.confianca,
       limiar: this.limiar,
       revisaoHumana,
@@ -152,6 +162,8 @@ export class TriagemService {
         prioridade: registro.prioridade,
         filaPrevista: registro.filaPrevista,
         filaEfetiva: registro.filaEfetiva,
+        filaDoAgente: decisao.filaDoAgente,
+        filaDivergente: decisao.filaDivergente,
         confianca: registro.confianca,
         limiar: registro.limiar,
         tiposPii: registro.tiposPii,
