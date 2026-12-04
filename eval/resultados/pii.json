@@ -1,0 +1,259 @@
+{
+  "casos": 77,
+  "recall": {
+    "cpf": {
+      "total": 16,
+      "mascarados": 8,
+      "recall": 0.5
+    },
+    "email": {
+      "total": 9,
+      "mascarados": 7,
+      "recall": 0.7777777777777778
+    },
+    "telefone": {
+      "total": 19,
+      "mascarados": 7,
+      "recall": 0.3684210526315789
+    },
+    "nome": {
+      "total": 22,
+      "mascarados": 4,
+      "recall": 0.18181818181818182
+    },
+    "total": {
+      "total": 66,
+      "mascarados": 26,
+      "recall": 0.3939393939393939
+    }
+  },
+  "preservacao": {
+    "total": 81,
+    "mantidos": 77,
+    "taxa": 0.9506172839506173
+  },
+  "vazamentos": [
+    {
+      "id": "pii-003",
+      "tipo": "cpf",
+      "saida": "segue o cpf: 529 982 247 25 pra liberar o acesso"
+    },
+    {
+      "id": "pii-004",
+      "tipo": "cpf",
+      "saida": "CPF 529.982.247 25 nao passa no cadastro"
+    },
+    {
+      "id": "pii-005",
+      "tipo": "cpf",
+      "saida": "o documento e 529982247-25, pode conferir"
+    },
+    {
+      "id": "pii-008",
+      "tipo": "cpf",
+      "saida": "cpf n 111 444 777-35 cadastro errado"
+    },
+    {
+      "id": "pii-011",
+      "tipo": "cpf",
+      "saida": "o cpf dele e 12345678900 e o sistema recusa"
+    },
+    {
+      "id": "pii-012",
+      "tipo": "cpf",
+      "saida": "cpf 529.982.247/25 digitado com barra"
+    },
+    {
+      "id": "pii-013",
+      "tipo": "cpf",
+      "saida": "meu c.p.f. 529 982 247 25 nao entra"
+    },
+    {
+      "id": "pii-017",
+      "tipo": "telefone",
+      "saida": "telefone 11 98888 7777 depois das 14h"
+    },
+    {
+      "id": "pii-018",
+      "tipo": "telefone",
+      "saida": "contato 51 99876.5432"
+    },
+    {
+      "id": "pii-019",
+      "tipo": "telefone",
+      "saida": "whats 51.99876.5432 pra retorno"
+    },
+    {
+      "id": "pii-022",
+      "tipo": "telefone",
+      "saida": "cel 5521977776666"
+    },
+    {
+      "id": "pii-024",
+      "tipo": "telefone",
+      "saida": "liga no 51 3333-4444 ramal 21"
+    },
+    {
+      "id": "pii-025",
+      "tipo": "telefone",
+      "saida": "meu celular e 98888-7777, sem ddd mesmo"
+    },
+    {
+      "id": "pii-026",
+      "tipo": "telefone",
+      "saida": "telefone: 3333-4444"
+    },
+    {
+      "id": "pii-027",
+      "tipo": "telefone",
+      "saida": "fone (011) 98888-7777"
+    },
+    {
+      "id": "pii-028",
+      "tipo": "telefone",
+      "saida": "me chama 11-98888-7777"
+    },
+    {
+      "id": "pii-030",
+      "tipo": "telefone",
+      "saida": "zap: 9 8888 7777 (ddd 11)"
+    },
+    {
+      "id": "pii-031",
+      "tipo": "telefone",
+      "saida": "tel. 41 3222 1100 comercial"
+    },
+    {
+      "id": "pii-036",
+      "tipo": "email",
+      "saida": "email joana.prado @ exemplo.com"
+    },
+    {
+      "id": "pii-037",
+      "tipo": "email",
+      "saida": "meu email e joana.prado arroba exemplo.com"
+    },
+    {
+      "id": "pii-041",
+      "tipo": "nome",
+      "saida": "o Thiago Lima do financeiro nao consegue logar"
+    },
+    {
+      "id": "pii-042",
+      "tipo": "nome",
+      "saida": "Att, Thiago Lima"
+    },
+    {
+      "id": "pii-043",
+      "tipo": "nome",
+      "saida": "o pedido nao saiu.\nAtenciosamente,\nWellington Nascimento"
+    },
+    {
+      "id": "pii-044",
+      "tipo": "nome",
+      "saida": "abs, Jéssica"
+    },
+    {
+      "id": "pii-045",
+      "tipo": "nome",
+      "saida": "falar com a Yasmin Duarte do deposito sobre a coleta"
+    },
+    {
+      "id": "pii-046",
+      "tipo": "nome",
+      "saida": "a Kelly do rh pediu acesso ao modulo de ponto"
+    },
+    {
+      "id": "pii-047",
+      "tipo": "nome",
+      "saida": "o sr. Wellington Nascimento esta sem acesso"
+    },
+    {
+      "id": "pii-048",
+      "tipo": "nome",
+      "saida": "dona Marlene nao recebeu a nota fiscal"
+    },
+    {
+      "id": "pii-049",
+      "tipo": "nome",
+      "saida": "nome: Kauã Teles / setor: compras"
+    },
+    {
+      "id": "pii-050",
+      "tipo": "nome",
+      "saida": "CLIENTE [NOME_1] APARECIDA DA [NOME_2] RECLAMOU DO ATRASO"
+    },
+    {
+      "id": "pii-051",
+      "tipo": "nome",
+      "saida": "quem abriu foi o estagiario novo, o kevin"
+    },
+    {
+      "id": "pii-052",
+      "tipo": "nome",
+      "saida": "cadastro da [NOME_1] costa esta duplicado"
+    },
+    {
+      "id": "pii-053",
+      "tipo": "nome",
+      "saida": "usuario [NOME_1] henrique de [NOME_2] travado no erp"
+    },
+    {
+      "id": "pii-054",
+      "tipo": "nome",
+      "saida": "Jussara Antunes aqui, a vpn caiu de novo"
+    },
+    {
+      "id": "pii-056",
+      "tipo": "nome",
+      "saida": "assinado: Edivaldo Brandao, gerente"
+    },
+    {
+      "id": "pii-057",
+      "tipo": "nome",
+      "saida": "a entrega era para o cliente Otavio Guimaraes e voltou"
+    },
+    {
+      "id": "pii-058",
+      "tipo": "nome",
+      "saida": "reclamacao do seu Osvaldo sobre a fatura"
+    },
+    {
+      "id": "pii-059",
+      "tipo": "cpf",
+      "saida": "Oi, sou o [NOME_1], cpf 529 982 247 25, tel 51 99876.5432, email [EMAIL_1]. O boleto nao baixou."
+    },
+    {
+      "id": "pii-059",
+      "tipo": "telefone",
+      "saida": "Oi, sou o [NOME_1], cpf 529 982 247 25, tel 51 99876.5432, email [EMAIL_1]. O boleto nao baixou."
+    },
+    {
+      "id": "pii-060",
+      "tipo": "nome",
+      "saida": "pedido 88421 atrasado. cliente Jéssica Prado [TELEFONE_1] [EMAIL_1]"
+    }
+  ],
+  "apagados": [
+    {
+      "id": "pii-061",
+      "trecho": "São Paulo",
+      "saida": "a loja de São [NOME_1] esta sem sistema"
+    },
+    {
+      "id": "pii-062",
+      "trecho": "Santos",
+      "saida": "a carga saiu do porto de [NOME_1] ontem"
+    },
+    {
+      "id": "pii-063",
+      "trecho": "São José dos Campos",
+      "saida": "filial de São [NOME_1] dos Campos sem vpn"
+    },
+    {
+      "id": "pii-070",
+      "trecho": "responsavel",
+      "saida": "sou o [NOME_1] loja e o caixa travou"
+    }
+  ]
+}

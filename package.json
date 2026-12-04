@@ -18,7 +18,8 @@
     "avaliar": "tsx scripts/avaliar.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test:cobertura": "vitest run --coverage"
+    "test:cobertura": "vitest run --coverage",
+    "avaliar:pii": "tsx scripts/avaliar-pii.ts"
   },
   "dependencies": {
     "@langfuse/otel": "^6.1.1",
