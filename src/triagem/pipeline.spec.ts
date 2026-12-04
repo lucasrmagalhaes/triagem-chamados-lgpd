@@ -62,11 +62,12 @@ describe('pipeline de triagem', () => {
   it('mantem a fila prevista quando a confianca passa do limiar', async () => {
     const banco = new BancoMemoria();
     const embeddings = new ServicoEmbedding('local', 'openai/text-embedding-3-small');
-    const servico = new TriagemService(
-      new PipelineTriagem(embeddings, banco, new AgenteHeuristico(), 0.72),
-      banco,
-      { banco: 'memoria', embedding: 'local/hash-256', langfuse: false, limiar: 0.72 },
-    );
+    const servico = new TriagemService(new PipelineTriagem(embeddings, banco, new AgenteHeuristico(), 0.72), banco, {
+      banco: 'memoria',
+      embedding: 'local/hash-256',
+      langfuse: false,
+      limiar: 0.72,
+    });
     const chamado = await servico.triar({
       texto: 'nao to conseguindo login, a senha fica invalida no portal. fico no aguardo.',
     });

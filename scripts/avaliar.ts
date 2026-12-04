@@ -69,7 +69,7 @@ async function main(): Promise<void> {
   };
   const destino = path.join(process.cwd(), 'eval/resultados');
   mkdirSync(destino, { recursive: true });
-  writeFileSync(path.join(destino, 'ultimo.json'), JSON.stringify(relatorio, null, 2) + '\n');
+  writeFileSync(path.join(destino, 'ultimo.json'), `${JSON.stringify(relatorio, null, 2)}\n`);
   for (const item of modelos) {
     console.log(
       [

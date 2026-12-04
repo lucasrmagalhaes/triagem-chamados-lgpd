@@ -6,16 +6,7 @@ import type { ChamadoRotulado } from '../dominio/esquema';
 import { cpfValido, detectarPii } from '../mascaramento/mascaramento';
 import { NOMES_SINTETICOS } from '../mascaramento/mascaramento';
 import { filaPorPolitica } from '../agente/politica';
-import {
-  AMBIGUO,
-  ASIDES,
-  CONTEXTOS,
-  FECHOS,
-  LEXICO,
-  PARAFRASE,
-  RELATO,
-  SAUDACOES,
-} from './frases';
+import { AMBIGUO, ASIDES, CONTEXTOS, FECHOS, LEXICO, PARAFRASE, RELATO, SAUDACOES } from './frases';
 
 export const SEMENTE_DATASET = 42;
 
@@ -82,8 +73,8 @@ export function gerarDataset(semente = SEMENTE_DATASET): ChamadoRotulado[] {
 export function escreverDataset(destino = path.join(process.cwd(), 'dataset')): ChamadoRotulado[] {
   const itens = gerarDataset();
   mkdirSync(destino, { recursive: true });
-  writeFileSync(path.join(destino, 'chamados.jsonl'), itens.map((item) => JSON.stringify(item)).join('\n') + '\n');
-  writeFileSync(path.join(destino, 'manifesto.json'), JSON.stringify(manifesto(itens), null, 2) + '\n');
+  writeFileSync(path.join(destino, 'chamados.jsonl'), `${itens.map((item) => JSON.stringify(item)).join('\n')}\n`);
+  writeFileSync(path.join(destino, 'manifesto.json'), `${JSON.stringify(manifesto(itens), null, 2)}\n`);
   return itens;
 }
 
@@ -219,7 +210,8 @@ function inserirPii(texto: string, aleatorio: () => number): string {
 function sortearPii(aleatorio: () => number): string {
   if (aleatorio() > 0.48) return '';
   const primeiro = escolher(NOMES_SINTETICOS.primeiros, aleatorio);
-  const artigo = primeiro === 'ana' || primeiro === 'maria' || primeiro === 'camila' || primeiro === 'juliana' ? 'a' : 'o';
+  const artigo =
+    primeiro === 'ana' || primeiro === 'maria' || primeiro === 'camila' || primeiro === 'juliana' ? 'a' : 'o';
   const nome = `${primeiro} ${escolher(NOMES_SINTETICOS.sobrenomes, aleatorio)}`;
   const cpf = gerarCpf(aleatorio);
   const email = `${nome.replace(/\s+/g, '.').toLowerCase()}${Math.floor(aleatorio() * 80)}@exemplo.com`;
@@ -238,7 +230,8 @@ export function gerarCpf(aleatorio: () => number): string {
   const d2 = digitoCpf([...base, d1]);
   const digitos = [...base, d1, d2].join('');
   if (!cpfValido(digitos)) throw new Error('gerador de CPF produziu numero invalido');
-  if (aleatorio() < 0.5) return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+  if (aleatorio() < 0.5)
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
   return digitos;
 }
 

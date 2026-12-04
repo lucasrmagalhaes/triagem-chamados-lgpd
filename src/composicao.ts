@@ -44,7 +44,13 @@ export async function comporAplicacao(env: NodeJS.ProcessEnv = process.env): Pro
 }
 
 export async function carregarExemplos(
-  itens: Array<{ id: string; texto: string; categoria: ExemploGravado['categoria']; prioridade: ExemploGravado['prioridade']; fila: ExemploGravado['fila'] }>,
+  itens: Array<{
+    id: string;
+    texto: string;
+    categoria: ExemploGravado['categoria'];
+    prioridade: ExemploGravado['prioridade'];
+    fila: ExemploGravado['fila'];
+  }>,
   embeddings: ServicoEmbedding,
 ): Promise<ExemploGravado[]> {
   const mascarados = itens.map((item) => ({ ...item, textoMascarado: mascararTexto(item.texto).texto }));

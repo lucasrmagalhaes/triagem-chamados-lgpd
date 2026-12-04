@@ -4,7 +4,12 @@ import { contemTermo, normalizar } from '../dominio/texto';
 export function filaPorPolitica(categoria: Categoria, texto: string, prioridade: Prioridade): FilaModelo {
   const base = normalizar(texto);
   if (categoria === 'acesso') {
-    if (prioridade === 'urgente' || contemTermo(base, 'vpn') || contemTermo(base, 'servidor') || contemTermo(base, 'fabrica')) {
+    if (
+      prioridade === 'urgente' ||
+      contemTermo(base, 'vpn') ||
+      contemTermo(base, 'servidor') ||
+      contemTermo(base, 'fabrica')
+    ) {
       return 'fila_infra';
     }
     return 'fila_acessos';
@@ -18,6 +23,7 @@ export function filaPorPolitica(categoria: Categoria, texto: string, prioridade:
   if (categoria === 'bug') return prioridade === 'baixa' ? 'fila_atendimento' : 'fila_engenharia';
   if (categoria === 'cadastro') return 'fila_cadastro';
   if (categoria === 'entrega') return 'fila_logistica';
-  if (contemTermo(base, 'boleto') || contemTermo(base, 'fatura') || contemTermo(base, 'nota fiscal')) return 'fila_financeiro';
+  if (contemTermo(base, 'boleto') || contemTermo(base, 'fatura') || contemTermo(base, 'nota fiscal'))
+    return 'fila_financeiro';
   return 'fila_atendimento';
 }

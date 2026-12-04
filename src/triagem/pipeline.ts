@@ -162,7 +162,12 @@ export class TriagemService {
 
   async decidir(
     id: string,
-    entrada: { categoria: RegistroChamado['categoria']; prioridade: RegistroChamado['prioridade']; fila: FilaModelo; comentario?: string },
+    entrada: {
+      categoria: RegistroChamado['categoria'];
+      prioridade: RegistroChamado['prioridade'];
+      fila: FilaModelo;
+      comentario?: string;
+    },
   ): Promise<RegistroChamado> {
     const chamado = await this.obter(id);
     const comentario = entrada.comentario ? mascararTexto(entrada.comentario).texto : undefined;

@@ -30,6 +30,7 @@ const PRIORIDADE_TIPO: Record<TipoPii, number> = {
   nome: 1,
 };
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const DDDS = new Set([
   '11', '12', '13', '14', '15', '16', '17', '18', '19', '21', '22', '24', '27', '28',
   '31', '32', '33', '34', '35', '37', '38', '41', '42', '43', '44', '45', '46', '47',
@@ -38,6 +39,7 @@ const DDDS = new Set([
   '88', '89', '91', '92', '93', '94', '95', '96', '97', '98', '99',
 ]);
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const PRIMEIROS = [
   'ana', 'maria', 'joao', 'joão', 'jose', 'josé', 'pedro', 'paulo', 'carlos', 'marcos',
   'lucas', 'gabriel', 'rafael', 'felipe', 'bruno', 'diego', 'andre', 'andré', 'rodrigo',
@@ -47,6 +49,7 @@ const PRIMEIROS = [
   'carolina', 'bianca', 'daniela', 'zuleica',
 ];
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const SOBRENOMES = [
   'silva', 'santos', 'oliveira', 'souza', 'ferreira', 'rodrigues', 'almeida', 'pereira',
   'barbosa', 'gomes', 'ribeiro', 'carvalho', 'araujo', 'araújo', 'martins', 'teixeira',
@@ -56,6 +59,7 @@ const SOBRENOMES = [
 const NOMES = [...PRIMEIROS, ...SOBRENOMES].sort((a, b) => b.length - a.length);
 const NOMES_NORM = new Set(NOMES.map((nome) => normalizar(nome)));
 
+// biome-ignore format: lista compacta, uma entrada por linha tiraria a leitura
 const PARADA_NOME = new Set([
   'no', 'na', 'do', 'da', 'de', 'dos', 'das', 'que', 'pra', 'pro', 'com', 'um', 'uma',
   'meu', 'minha', 'sistema', 'porque', 'pq', 'nao', 'não', 'o', 'a', 'os', 'as', 'em',
@@ -183,7 +187,9 @@ function nomesContextuais(texto: string): OcorrenciaPii[] {
 
 function lerNome(texto: string, inicio: number): { fim: number; valor: string } | undefined {
   const resto = texto.slice(inicio);
-  const bruto = /^(?:[A-Za-zÀ-ÿ]{2,})(?:\s+(?:da|de|do|das|dos)\s+[A-Za-zÀ-ÿ]{2,}|\s+[A-Za-zÀ-ÿ]{2,}){0,2}/iu.exec(resto);
+  const bruto = /^(?:[A-Za-zÀ-ÿ]{2,})(?:\s+(?:da|de|do|das|dos)\s+[A-Za-zÀ-ÿ]{2,}|\s+[A-Za-zÀ-ÿ]{2,}){0,2}/iu.exec(
+    resto,
+  );
   if (!bruto) return undefined;
 
   const tokens = bruto[0].split(/\s+/);

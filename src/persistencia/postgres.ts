@@ -139,10 +139,10 @@ export class BancoPostgres implements Banco {
   }
 
   async listarChamados(status: StatusChamado, limite: number): Promise<RegistroChamado[]> {
-    const { rows } = await this.pool.query(
-      'SELECT * FROM chamados WHERE status = $1 ORDER BY criado_em ASC LIMIT $2',
-      [status, limite],
-    );
+    const { rows } = await this.pool.query('SELECT * FROM chamados WHERE status = $1 ORDER BY criado_em ASC LIMIT $2', [
+      status,
+      limite,
+    ]);
     return rows.map(mapearChamado);
   }
 
