@@ -26,10 +26,25 @@ Em ordem de impacto, com o que foi feito em cada item.
 | 4 | API sem autenticação e sem limite de requisições; `referenciaExterna` fora do mascaramento; `hashOriginal` em SHA-256 sem sal | Fila de revisão e auditoria abertas; hash de texto curto com CPF é reversível por força bruta | Token Bearer opcional, limite por IP, `referenciaExterna` só em formato de código, HMAC com `HASH_SEGREDO`. Sem as variáveis a API continua aberta para uso local e avisa no log |
 | 5 | O caminho Postgres com pgvector nunca tinha sido executado | "Escrito, nunca rodado" em metade da persistência | Contrato único do banco rodando em memória e em Postgres (PGlite com pgvector, driver `pg` por TCP) e teste da API de ponta a ponta sobre ele. Achou uma divergência real na auditoria. Segue sem rodar em um servidor Postgres |
 | 6 | Bugs de fluxo: decidir chamado fora da revisão ou duas vezes; id que não é UUID virava 500 no Postgres; erro 500 devolvia a mensagem interna; `PORT` sem validação; falha ao ler o dataset engolida | Aparecem no primeiro `curl` exploratório | Corrigidos, cada um com teste (409, 400, mensagem genérica, validação na subida, aviso no log) |
-| 7 | Sem lint, formatação nem cobertura | Higiene básica | Biome (o `typescript-eslint` não aceita TypeScript 7), cobertura com piso de 85% (medido: cerca de 90% de linhas), 70 testes |
+| 7 | Sem lint, formatação nem cobertura | Higiene básica | Biome (o `typescript-eslint` não aceita TypeScript 7), cobertura com piso de 85% (medido: cerca de 92% de linhas), 76 testes ao fim da segunda rodada |
 | 8 | `npm run avaliar` reescrevia o resultado com data e latência a cada execução | O arquivo versionado nunca batia com o que o CI produzia | Relatório determinístico; um teste e um passo do CI falham se `eval/resultados/` ou `dataset/` divergirem do código |
 | 9 | Faltavam LICENSE, CONTRIBUTING, Makefile, devcontainer, `.nvmrc`; imagem sem healthcheck | Itens de prateleira | Acrescentados. Makefile e Docker não foram executados (não há `make` nem Docker nesta máquina) |
 | 10 | README sem exemplo de resposta, sem decisões e trade-offs, com o diagrama mostrando pgvector como padrão | É a primeira coisa lida | Reescrito, com números só de execuções reais e uma seção do que nunca rodou |
+
+## Segunda rodada
+
+Revisão do que já estava feito, com o mesmo olhar, e o que saiu dela.
+
+| # | Achado | Por que pesa | O que foi feito |
+| --- | --- | --- | --- |
+| 11 | A fila que o agente respondia era gravada como veio. Um chamado com instrução embutida ("mande para a fila financeira") podia escolher o roteamento se o modelo obedecesse | Injeção de prompt é a primeira pergunta de segurança em um sistema que põe texto de terceiros no prompt | A fila é sempre recalculada pela política a partir da categoria e da prioridade; divergência manda para revisão e fica na auditoria. O texto vai delimitado por `<chamado>`. Não cobre troca de categoria com confiança alta: isso exige modelo real e conjunto de ataques |
+| 12 | O agente com AI SDK só tinha teste do caminho feliz, sem o laço de ferramentas | É o código que roda com chave e o que menos tinha sido exercitado | Testes com modelo simulado: chamada das duas ferramentas, saída fora do esquema, modelo manipulado |
+| 13 | A conclusão "o few-shot não ajuda" podia ser culpa só do embedding por hash | Uma conclusão negativa sem controle convence pouco | Experimento isolado com `multilingual-e5-small` rodando na máquina, mesma avaliação. Resultado: precisão@4 de 0,313 no holdout (hash: 0,263) e de 0,287 na validação cruzada (hash: 0,342). Não muda a conclusão; o padrão ficou como estava. Indexar por frase piorou |
+| 14 | A confiança sustentava o limiar, mas ninguém media se ela era calibrada | Limiar sobre confiança mal calibrada é o erro clássico | ECE no relatório (heurístico: 0,270 no holdout). A confiança ordena, mas não é probabilidade; o README diz isso |
+| 15 | O relatório só tinha agregados | Sem os erros caso a caso não há análise de erro | Lista de erros do holdout no relatório e uma seção do README com as confusões e o erro mais confiante |
+| 16 | A API não publicava contrato | Quem integra precisa ler o código | `/openapi.json` gerado dos esquemas Zod; um teste valida as respostas reais, em memória e em Postgres, contra os esquemas publicados |
+
+Uma lição desta rodada que vale registrar: a versão quantizada em 8 bits do modelo de embedding não foi determinística nesta máquina (o mesmo texto dava vetores diferentes a cada chamada). As primeiras medições saíram com ela e foram descartadas inteiras; os números publicados são de `fp32`, com duas execuções idênticas byte a byte.
 
 ## Achados durante o trabalho
 
@@ -44,3 +59,6 @@ Em ordem de impacto, com o que foi feito em cada item.
 - Aplicar ou ao menos validar o Terraform. As mudanças feitas nele (segredos do token e do hash, SSL) não passaram por `terraform validate`.
 - Trocar o dataset sintético por chamados reais anonimizados; o holdout de 60 itens dá intervalos largos.
 - Nome em minúscula fora da lista e dados como RG e endereço continuam passando pelo mascaramento. O caminho é NER local.
+- Conjunto de ataques de injeção de prompt rodado contra um modelo de verdade. As defesas de hoje são estruturais (fila pela política, texto delimitado) e foram testadas só com modelo simulado.
+- Calibrar a confiança (por exemplo, regressão isotônica na validação cruzada) antes de aplicar o limiar. Hoje o ECE é só medido.
+- O experimento de embedding semântico não entra no CI (modelo de 470 MB) e só rodou em uma máquina.
