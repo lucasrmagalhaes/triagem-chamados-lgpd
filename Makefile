@@ -31,7 +31,7 @@ avaliar: ## Avaliação local e do mascaramento (reescreve eval/resultados)
 
 verificar: ## Tudo o que o CI roda
 	npm run verificar
-	git diff --exit-code -- dataset eval/resultados
+	git diff --exit-code -- dataset eval/resultados docs/EXEMPLOS.md
 
 build: ## Compila para dist/
 	npm run build

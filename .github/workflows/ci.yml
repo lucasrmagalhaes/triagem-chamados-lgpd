@@ -28,12 +28,13 @@ jobs:
         run: npm run typecheck
       - name: Testes com cobertura (inclui Postgres com pgvector via PGlite)
         run: npm run test:cobertura
-      - name: Dataset e avaliações
+      - name: Dataset, avaliações e exemplos da documentação
         run: |
           npm run dataset
           npm run avaliar
           npm run avaliar:pii
-      - name: Dataset e resultados versionados batem com o que o código produz
-        run: git diff --exit-code -- dataset eval/resultados
+          npm run exemplos
+      - name: Dataset, resultados e exemplos versionados batem com o que o código produz
+        run: git diff --exit-code -- dataset eval/resultados docs/EXEMPLOS.md
       - name: Build
         run: npm run build
