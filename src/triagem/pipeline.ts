@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import type { AgenteTriagem } from '../agente/tipos';
 import { EXEMPLOS_K, FILA_REVISAO, type FilaEfetiva, type FilaModelo } from '../dominio/taxonomia';
 import type { ServicoEmbedding } from '../embeddings/servico';
@@ -30,7 +30,12 @@ export class PipelineTriagem {
     private readonly banco: Banco,
     private readonly agente: AgenteTriagem,
     private readonly limiar: number,
+    private readonly segredoHash?: string,
   ) {}
+
+  hash(texto: string): string {
+    return hashTexto(texto, this.segredoHash);
+  }
 
   async classificar(texto: string): Promise<DecisaoTriagem> {
     const mascara = mascararTexto(texto);
@@ -42,7 +47,7 @@ export class PipelineTriagem {
     const resultado = await this.agente.classificar({ textoMascarado: mascara.texto, exemplos });
     const revisaoHumana = resultado.confianca < this.limiar;
     return {
-      hashOriginal: hashTexto(texto),
+      hashOriginal: this.hash(texto),
       textoMascarado: mascara.texto,
       tiposPii: mascara.tipos,
       categoria: resultado.categoria,
@@ -71,6 +76,15 @@ export class NaoEncontrado extends Error {
   }
 }
 
+export class ConflitoEstado extends Error {
+  readonly status = 409;
+
+  constructor(statusAtual: string) {
+    super(`O chamado nao esta na fila de revisao. Status atual: ${statusAtual}.`);
+    this.name = 'ConflitoEstado';
+  }
+}
+
 export class TriagemService {
   constructor(
     private readonly pipeline: PipelineTriagem,
@@ -80,11 +94,12 @@ export class TriagemService {
       embedding: string;
       langfuse: boolean;
       limiar: number;
+      agente?: string;
     },
   ) {}
 
   async triar(entrada: { texto: string; referenciaExterna?: string }): Promise<RegistroChamado> {
-    const hashOriginal = hashTexto(entrada.texto);
+    const hashOriginal = this.pipeline.hash(entrada.texto);
     let decisao: DecisaoTriagem;
     try {
       decisao = await this.pipeline.classificar(entrada.texto);
@@ -170,6 +185,7 @@ export class TriagemService {
     },
   ): Promise<RegistroChamado> {
     const chamado = await this.obter(id);
+    if (chamado.status !== 'revisao') throw new ConflitoEstado(chamado.status);
     const comentario = entrada.comentario ? mascararTexto(entrada.comentario).texto : undefined;
     const decisao = {
       categoria: entrada.categoria,
@@ -177,7 +193,9 @@ export class TriagemService {
       fila: entrada.fila,
       comentario,
     };
-    await this.banco.decidirChamado(id, decisao, entrada.fila);
+    // O banco confere o status de novo: duas decisoes simultaneas nao gravam duas vezes.
+    const gravou = await this.banco.decidirChamado(id, decisao, entrada.fila);
+    if (!gravou) throw new ConflitoEstado('decidido');
     await this.banco.registrarAuditoria({
       id: randomUUID(),
       chamadoId: id,
@@ -196,6 +214,7 @@ export class TriagemService {
     return {
       status: 'ok' as const,
       banco: this.info.banco,
+      agente: this.info.agente ?? 'desconhecido',
       embedding: this.info.embedding,
       exemplos: this.banco.estadoExemplos,
       identificadorEmbedding: this.banco.identificadorEmbedding,
@@ -205,6 +224,11 @@ export class TriagemService {
   }
 }
 
-export function hashTexto(texto: string): string {
+/**
+ * Identificador de correlacao com o helpdesk. Com segredo, e um HMAC-SHA256: quem le o banco
+ * nao consegue testar CPFs candidatos contra o hash. Sem segredo, cai no SHA-256 puro.
+ */
+export function hashTexto(texto: string, segredo?: string): string {
+  if (segredo) return createHmac('sha256', segredo).update(texto).digest('hex');
   return createHash('sha256').update(texto).digest('hex');
 }

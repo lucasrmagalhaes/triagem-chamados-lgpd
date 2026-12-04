@@ -22,6 +22,14 @@ export type ConfigApp = {
   langfuse: boolean;
   registrarConteudo: boolean;
   forcarHeuristica: boolean;
+  /** Token exigido em Authorization: Bearer. Vazio deixa a API aberta (so para desenvolvimento local). */
+  tokenApi?: string;
+  /** Segredo do HMAC que gera hashOriginal. Vazio cai no SHA-256 puro. */
+  segredoHash?: string;
+  /** Requisicoes por minuto por IP. 0 desliga o limite. */
+  limitePorMinuto: number;
+  /** Liga TLS na conexao com o Postgres (o RDS exige). */
+  databaseSsl: boolean;
 };
 
 export function carregarArquivoEnv(caminho = path.join(process.cwd(), '.env')): void {
@@ -42,9 +50,21 @@ export function carregarConfig(env: NodeJS.ProcessEnv = process.env): ConfigApp 
   if (!Number.isFinite(limiar) || limiar <= 0 || limiar >= 1) {
     throw new Error('LIMIAR_CONFIANCA deve ser um numero entre 0 e 1.');
   }
+  const port = Number(env.PORT?.trim() || 3000);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error('PORT deve ser um inteiro entre 0 e 65535.');
+  }
+  const limitePorMinuto = Number(env.LIMITE_REQUISICOES_POR_MINUTO?.trim() || 120);
+  if (!Number.isInteger(limitePorMinuto) || limitePorMinuto < 0) {
+    throw new Error('LIMITE_REQUISICOES_POR_MINUTO deve ser um inteiro maior ou igual a 0.');
+  }
+  const tokenApi = env.API_TOKEN?.trim() || undefined;
+  if (tokenApi && tokenApi.length < 16) {
+    throw new Error('API_TOKEN deve ter pelo menos 16 caracteres.');
+  }
   const chaveGateway = env.AI_GATEWAY_API_KEY?.trim() || undefined;
   return {
-    port: Number(env.PORT ?? 3000),
+    port,
     databaseUrl: env.DATABASE_URL?.trim() || undefined,
     limiar,
     modeloTriagem: env.MODELO_TRIAGEM?.trim() || MODELO_TRIAGEM_PADRAO,
@@ -60,6 +80,10 @@ export function carregarConfig(env: NodeJS.ProcessEnv = process.env): ConfigApp 
     langfuse: Boolean(env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY),
     registrarConteudo: env.LANGFUSE_REGISTRAR_CONTEUDO !== 'false',
     forcarHeuristica: env.FORCAR_HEURISTICA === 'true' || !chaveGateway,
+    tokenApi,
+    segredoHash: env.HASH_SEGREDO?.trim() || undefined,
+    limitePorMinuto,
+    databaseSsl: env.DATABASE_SSL === 'true',
   };
 }
 

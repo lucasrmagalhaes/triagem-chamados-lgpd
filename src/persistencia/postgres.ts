@@ -15,14 +15,38 @@ import type {
   StatusChamado,
 } from './tipos';
 
+type Linhas<T> = { rows: T[] };
+
+/** Parte do `pg.Pool` que este repositorio usa. Os testes entram com o PGlite por esta interface. */
+export interface ClienteSql {
+  query<T extends QueryResultRow = QueryResultRow>(sql: string, valores?: unknown[]): Promise<Linhas<T>>;
+  connect(): Promise<{
+    query(sql: string, valores?: unknown[]): Promise<unknown>;
+    release(): void;
+  }>;
+  end(): Promise<void>;
+}
+
 export class BancoPostgres implements Banco {
   estadoExemplos: EstadoExemplos = 'vazio';
   identificadorEmbedding = '';
 
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly pool: ClienteSql) {}
 
-  static async conectar(databaseUrl: string, identificadorEsperado: string): Promise<BancoPostgres> {
-    const pool = new Pool({ connectionString: databaseUrl });
+  static async conectar(
+    databaseUrl: string,
+    identificadorEsperado: string,
+    opcoes: { ssl?: boolean } = {},
+  ): Promise<BancoPostgres> {
+    const pool = new Pool({
+      connectionString: databaseUrl,
+      ssl: opcoes.ssl ? { rejectUnauthorized: true } : undefined,
+    });
+    return BancoPostgres.iniciar(pool, identificadorEsperado);
+  }
+
+  /** Aplica a migracao e le o estado dos exemplos. Aceita qualquer cliente com a interface minima do pool. */
+  static async iniciar(pool: ClienteSql, identificadorEsperado: string): Promise<BancoPostgres> {
     const banco = new BancoPostgres(pool);
     const sql = readFileSync(path.join(process.cwd(), 'sql/migracao.sql'), 'utf8');
     await pool.query(sql);
@@ -146,13 +170,15 @@ export class BancoPostgres implements Banco {
     return rows.map(mapearChamado);
   }
 
-  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<void> {
-    await this.pool.query(
+  async decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<boolean> {
+    const resultado = await this.pool.query(
       `UPDATE chamados
        SET decisao_humana = $2::jsonb, fila_efetiva = $3, status = 'decidido', atualizado_em = now()
-       WHERE id = $1`,
+       WHERE id = $1 AND status = 'revisao'
+       RETURNING id`,
       [id, JSON.stringify(decisao), filaEfetiva],
     );
+    return resultado.rows.length > 0;
   }
 
   async registrarAuditoria(evento: RegistroAuditoria): Promise<void> {

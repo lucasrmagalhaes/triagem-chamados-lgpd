@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
-import { esquemaCriarChamado, esquemaDecisao } from '../dominio/esquema';
+import { esquemaCriarChamado, esquemaDecisao, esquemaId } from '../dominio/esquema';
+import { Publico } from './guardas';
 import { TriagemService } from '../triagem/pipeline';
 
 @Controller('chamados')
@@ -13,7 +14,7 @@ export class ChamadosController {
 
   @Get(':id')
   obter(@Param('id') id: string) {
-    return this.triagem.obter(id);
+    return this.triagem.obter(esquemaId.parse(id));
   }
 }
 
@@ -28,7 +29,7 @@ export class RevisaoController {
 
   @Post(':id/decisao')
   decidir(@Param('id') id: string, @Body() corpo: unknown) {
-    return this.triagem.decidir(id, esquemaDecisao.parse(corpo));
+    return this.triagem.decidir(esquemaId.parse(id), esquemaDecisao.parse(corpo));
   }
 }
 
@@ -38,10 +39,11 @@ export class AuditoriaController {
 
   @Get()
   listar(@Query('chamadoId') chamadoId?: string, @Query('limite') limite?: string) {
-    return this.triagem.listarAuditoria(chamadoId, limiteSeguro(limite));
+    return this.triagem.listarAuditoria(chamadoId ? esquemaId.parse(chamadoId) : undefined, limiteSeguro(limite));
   }
 }
 
+@Publico()
 @Controller('saude')
 export class SaudeController {
   constructor(@Inject(TriagemService) private readonly triagem: TriagemService) {}

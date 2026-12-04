@@ -26,16 +26,17 @@ export async function comporAplicacao(env: NodeJS.ProcessEnv = process.env): Pro
   );
   const identificador = identificadorEmbedding(config);
   const banco = config.databaseUrl
-    ? await BancoPostgres.conectar(config.databaseUrl, identificador)
+    ? await BancoPostgres.conectar(config.databaseUrl, identificador, { ssl: config.databaseSsl })
     : await bancoComDataset(embeddings, identificador);
 
   const agente: AgenteTriagem = config.forcarHeuristica
     ? new AgenteHeuristico()
     : agenteGateway(config, embeddings, banco);
 
-  const pipeline = new PipelineTriagem(embeddings, banco, agente, config.limiar);
+  const pipeline = new PipelineTriagem(embeddings, banco, agente, config.limiar, config.segredoHash);
   const triagem = new TriagemService(pipeline, banco, {
     banco: config.databaseUrl ? 'postgres' : 'memoria',
+    agente: agente.modelo,
     embedding: identificador,
     langfuse: config.langfuse,
     limiar: config.limiar,
@@ -71,7 +72,9 @@ async function bancoComDataset(embeddings: ServicoEmbedding, identificador: stri
     const treino = lerDataset().filter((item) => item.split === 'treino');
     const exemplos = await carregarExemplos(treino, embeddings);
     await banco.substituirExemplos(exemplos, identificador);
-  } catch {
+  } catch (erro) {
+    // Sem dataset a API ainda sobe, mas sem few-shot. O /saude mostra exemplos: "vazio".
+    console.warn(`dataset de exemplos indisponivel, a busca de vizinhos fica desligada: ${String(erro)}`);
     await banco.substituirExemplos([], identificador);
   }
   return banco;

@@ -61,7 +61,8 @@ export interface Banco {
   inserirChamado(registro: RegistroChamado): Promise<void>;
   obterChamado(id: string): Promise<RegistroChamado | undefined>;
   listarChamados(status: StatusChamado, limite: number): Promise<RegistroChamado[]>;
-  decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<void>;
+  /** Grava a decisao so se o chamado ainda estiver em revisao. Devolve false quando nada mudou. */
+  decidirChamado(id: string, decisao: DecisaoHumana, filaEfetiva: FilaModelo): Promise<boolean>;
   registrarAuditoria(evento: RegistroAuditoria): Promise<void>;
   listarAuditoria(chamadoId: string | undefined, limite: number): Promise<RegistroAuditoria[]>;
   fechar(): Promise<void>;
