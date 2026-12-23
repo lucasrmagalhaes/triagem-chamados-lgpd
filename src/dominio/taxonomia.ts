@@ -26,6 +26,10 @@ export const EXEMPLOS_K = 4;
 export const SIMILARIDADE_MINIMA = 0.12;
 
 export const MODELO_HEURISTICO = 'heuristico-local';
+export const MODELO_VIZINHOS = 'knn-local';
+export const MODELO_HIBRIDO = 'hibrido-local';
+export const AGENTES_LOCAIS = [MODELO_HEURISTICO, MODELO_VIZINHOS, MODELO_HIBRIDO] as const;
+export type AgenteLocal = (typeof AGENTES_LOCAIS)[number];
 export const MODELO_TRIAGEM_PADRAO = 'google/gemini-2.5-flash-lite';
 export const MODELO_EMBEDDING_PADRAO = 'openai/text-embedding-3-small';
 export const MODELOS_AVALIACAO_PADRAO = [

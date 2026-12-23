@@ -1,0 +1,77 @@
+{"id": "pii-001", "grupo": "cpf", "texto": "meu cpf e 529.982.247-25, nao consigo logar", "pii": [{"tipo": "cpf", "valor": "529.982.247-25"}], "preservar": ["logar"]}
+{"id": "pii-002", "grupo": "cpf", "texto": "cpf 52998224725 bloqueado no portal", "pii": [{"tipo": "cpf", "valor": "52998224725"}], "preservar": ["portal"]}
+{"id": "pii-003", "grupo": "cpf", "texto": "segue o cpf: 529 982 247 25 pra liberar o acesso", "pii": [{"tipo": "cpf", "valor": "529 982 247 25"}], "preservar": ["acesso"]}
+{"id": "pii-004", "grupo": "cpf", "texto": "CPF 529.982.247 25 nao passa no cadastro", "pii": [{"tipo": "cpf", "valor": "529.982.247 25"}], "preservar": ["cadastro"]}
+{"id": "pii-005", "grupo": "cpf", "texto": "o documento e 529982247-25, pode conferir", "pii": [{"tipo": "cpf", "valor": "529982247-25"}], "preservar": ["conferir"]}
+{"id": "pii-006", "grupo": "cpf", "texto": "cpf do cliente: 111.444.777-35.", "pii": [{"tipo": "cpf", "valor": "111.444.777-35"}], "preservar": ["cliente"]}
+{"id": "pii-007", "grupo": "cpf", "texto": "CPF:11144477735", "pii": [{"tipo": "cpf", "valor": "11144477735"}], "preservar": []}
+{"id": "pii-008", "grupo": "cpf", "texto": "cpf n 111 444 777-35 cadastro errado", "pii": [{"tipo": "cpf", "valor": "111 444 777-35"}], "preservar": ["cadastro errado"]}
+{"id": "pii-009", "grupo": "cpf", "texto": "titular 123.456.789-09 pediu reembolso do pix", "pii": [{"tipo": "cpf", "valor": "123.456.789-09"}], "preservar": ["reembolso", "pix"]}
+{"id": "pii-010", "grupo": "cpf", "texto": "cpf 123.456.789-00 aparece como invalido na tela", "pii": [{"tipo": "cpf", "valor": "123.456.789-00"}], "preservar": ["invalido"]}
+{"id": "pii-011", "grupo": "cpf", "texto": "o cpf dele e 12345678900 e o sistema recusa", "pii": [{"tipo": "cpf", "valor": "12345678900"}], "preservar": ["sistema recusa"]}
+{"id": "pii-012", "grupo": "cpf", "texto": "cpf 529.982.247/25 digitado com barra", "pii": [{"tipo": "cpf", "valor": "529.982.247/25"}], "preservar": ["barra"]}
+{"id": "pii-013", "grupo": "cpf", "texto": "meu c.p.f. 529 982 247 25 nao entra", "pii": [{"tipo": "cpf", "valor": "529 982 247 25"}], "preservar": ["nao entra"]}
+{"id": "pii-014", "grupo": "cpf", "texto": "dois titulares: 529.982.247-25 e 111.444.777-35", "pii": [{"tipo": "cpf", "valor": "529.982.247-25"}, {"tipo": "cpf", "valor": "111.444.777-35"}], "preservar": ["titulares"]}
+{"id": "pii-015", "grupo": "telefone", "texto": "me liga no (11) 98888-7777", "pii": [{"tipo": "telefone", "valor": "(11) 98888-7777"}], "preservar": ["me liga"]}
+{"id": "pii-016", "grupo": "telefone", "texto": "meu zap 11 98888-7777", "pii": [{"tipo": "telefone", "valor": "11 98888-7777"}], "preservar": []}
+{"id": "pii-017", "grupo": "telefone", "texto": "telefone 11 98888 7777 depois das 14h", "pii": [{"tipo": "telefone", "valor": "11 98888 7777"}], "preservar": ["depois das 14h"]}
+{"id": "pii-018", "grupo": "telefone", "texto": "contato 51 99876.5432", "pii": [{"tipo": "telefone", "valor": "51 99876.5432"}], "preservar": []}
+{"id": "pii-019", "grupo": "telefone", "texto": "whats 51.99876.5432 pra retorno", "pii": [{"tipo": "telefone", "valor": "51.99876.5432"}], "preservar": ["retorno"]}
+{"id": "pii-020", "grupo": "telefone", "texto": "pode chamar no +55 21 97777-6666", "pii": [{"tipo": "telefone", "valor": "+55 21 97777-6666"}], "preservar": []}
+{"id": "pii-021", "grupo": "telefone", "texto": "numero +5521977776666 no cadastro", "pii": [{"tipo": "telefone", "valor": "+5521977776666"}], "preservar": ["cadastro"]}
+{"id": "pii-022", "grupo": "telefone", "texto": "cel 5521977776666", "pii": [{"tipo": "telefone", "valor": "5521977776666"}], "preservar": []}
+{"id": "pii-023", "grupo": "telefone", "texto": "fixo da loja (51) 3333-4444, ninguem atende", "pii": [{"tipo": "telefone", "valor": "(51) 3333-4444"}], "preservar": ["ninguem atende"]}
+{"id": "pii-024", "grupo": "telefone", "texto": "liga no 51 3333-4444 ramal 21", "pii": [{"tipo": "telefone", "valor": "51 3333-4444"}], "preservar": ["ramal 21"]}
+{"id": "pii-025", "grupo": "telefone", "texto": "meu celular e 98888-7777, sem ddd mesmo", "pii": [{"tipo": "telefone", "valor": "98888-7777"}], "preservar": ["sem ddd"]}
+{"id": "pii-026", "grupo": "telefone", "texto": "telefone: 3333-4444", "pii": [{"tipo": "telefone", "valor": "3333-4444"}], "preservar": []}
+{"id": "pii-027", "grupo": "telefone", "texto": "fone (011) 98888-7777", "pii": [{"tipo": "telefone", "valor": "(011) 98888-7777"}], "preservar": []}
+{"id": "pii-028", "grupo": "telefone", "texto": "me chama 11-98888-7777", "pii": [{"tipo": "telefone", "valor": "11-98888-7777"}], "preservar": []}
+{"id": "pii-029", "grupo": "telefone", "texto": "11988887777 e meu numero", "pii": [{"tipo": "telefone", "valor": "11988887777"}], "preservar": ["meu numero"]}
+{"id": "pii-030", "grupo": "telefone", "texto": "zap: 9 8888 7777 (ddd 11)", "pii": [{"tipo": "telefone", "valor": "9 8888 7777"}], "preservar": []}
+{"id": "pii-031", "grupo": "telefone", "texto": "tel. 41 3222 1100 comercial", "pii": [{"tipo": "telefone", "valor": "41 3222 1100"}], "preservar": ["comercial"]}
+{"id": "pii-032", "grupo": "email", "texto": "manda pra joana.prado@exemplo.com", "pii": [{"tipo": "email", "valor": "joana.prado@exemplo.com"}], "preservar": ["manda pra"]}
+{"id": "pii-033", "grupo": "email", "texto": "EMAIL: JOANA.PRADO@EXEMPLO.COM.BR", "pii": [{"tipo": "email", "valor": "JOANA.PRADO@EXEMPLO.COM.BR"}], "preservar": []}
+{"id": "pii-034", "grupo": "email", "texto": "copia para compras+nf@loja.exemplo.com.br, por favor.", "pii": [{"tipo": "email", "valor": "compras+nf@loja.exemplo.com.br"}], "preservar": ["por favor"]}
+{"id": "pii-035", "grupo": "email", "texto": "o login e w_nascimento-22@exemplo.org e nao entra", "pii": [{"tipo": "email", "valor": "w_nascimento-22@exemplo.org"}], "preservar": ["nao entra"]}
+{"id": "pii-036", "grupo": "email", "texto": "email joana.prado @ exemplo.com", "pii": [{"tipo": "email", "valor": "joana.prado @ exemplo.com"}], "preservar": []}
+{"id": "pii-037", "grupo": "email", "texto": "meu email e joana.prado arroba exemplo.com", "pii": [{"tipo": "email", "valor": "joana.prado arroba exemplo.com"}], "preservar": []}
+{"id": "pii-038", "grupo": "email", "texto": "<kaua.teles@exemplo.com> escreveu:", "pii": [{"tipo": "email", "valor": "kaua.teles@exemplo.com"}], "preservar": ["escreveu"]}
+{"id": "pii-039", "grupo": "nome", "texto": "aqui e o joao almeida, a senha nao aceita", "pii": [{"tipo": "nome", "valor": "joao almeida"}], "preservar": ["senha"]}
+{"id": "pii-040", "grupo": "nome", "texto": "me chamo Rosangela Teles e o boleto veio errado", "pii": [{"tipo": "nome", "valor": "Rosangela Teles"}], "preservar": ["boleto"]}
+{"id": "pii-041", "grupo": "nome", "texto": "o Thiago Lima do financeiro nao consegue logar", "pii": [{"tipo": "nome", "valor": "Thiago Lima"}], "preservar": ["financeiro", "logar"]}
+{"id": "pii-042", "grupo": "nome", "texto": "Att, Thiago Lima", "pii": [{"tipo": "nome", "valor": "Thiago Lima"}], "preservar": []}
+{"id": "pii-043", "grupo": "nome", "texto": "o pedido nao saiu.\nAtenciosamente,\nWellington Nascimento", "pii": [{"tipo": "nome", "valor": "Wellington Nascimento"}], "preservar": ["pedido"]}
+{"id": "pii-044", "grupo": "nome", "texto": "abs, Jéssica", "pii": [{"tipo": "nome", "valor": "Jéssica"}], "preservar": []}
+{"id": "pii-045", "grupo": "nome", "texto": "falar com a Yasmin Duarte do deposito sobre a coleta", "pii": [{"tipo": "nome", "valor": "Yasmin Duarte"}], "preservar": ["deposito", "coleta"]}
+{"id": "pii-046", "grupo": "nome", "texto": "a Kelly do rh pediu acesso ao modulo de ponto", "pii": [{"tipo": "nome", "valor": "Kelly"}], "preservar": ["acesso", "modulo de ponto"]}
+{"id": "pii-047", "grupo": "nome", "texto": "o sr. Wellington Nascimento esta sem acesso", "pii": [{"tipo": "nome", "valor": "Wellington Nascimento"}], "preservar": ["sem acesso"]}
+{"id": "pii-048", "grupo": "nome", "texto": "dona Marlene nao recebeu a nota fiscal", "pii": [{"tipo": "nome", "valor": "Marlene"}], "preservar": ["nota fiscal"]}
+{"id": "pii-049", "grupo": "nome", "texto": "nome: Kauã Teles / setor: compras", "pii": [{"tipo": "nome", "valor": "Kauã Teles"}], "preservar": ["setor", "compras"]}
+{"id": "pii-050", "grupo": "nome", "texto": "CLIENTE MARIA APARECIDA DA SILVA RECLAMOU DO ATRASO", "pii": [{"tipo": "nome", "valor": "MARIA APARECIDA DA SILVA"}], "preservar": ["ATRASO"]}
+{"id": "pii-051", "grupo": "nome", "texto": "quem abriu foi o estagiario novo, o kevin", "pii": [{"tipo": "nome", "valor": "kevin"}], "preservar": ["estagiario"]}
+{"id": "pii-052", "grupo": "nome", "texto": "cadastro da fernanda costa esta duplicado", "pii": [{"tipo": "nome", "valor": "fernanda costa"}], "preservar": ["cadastro", "duplicado"]}
+{"id": "pii-053", "grupo": "nome", "texto": "usuario pedro henrique de souza travado no erp", "pii": [{"tipo": "nome", "valor": "pedro henrique de souza"}], "preservar": ["travado", "erp"]}
+{"id": "pii-054", "grupo": "nome", "texto": "Jussara Antunes aqui, a vpn caiu de novo", "pii": [{"tipo": "nome", "valor": "Jussara Antunes"}], "preservar": ["vpn"]}
+{"id": "pii-055", "grupo": "nome", "texto": "sou a Tainara, da filial sul, e a tela fica branca", "pii": [{"tipo": "nome", "valor": "Tainara"}], "preservar": ["filial sul", "tela"]}
+{"id": "pii-056", "grupo": "nome", "texto": "assinado: Edivaldo Brandao, gerente", "pii": [{"tipo": "nome", "valor": "Edivaldo Brandao"}], "preservar": ["gerente"]}
+{"id": "pii-057", "grupo": "nome", "texto": "a entrega era para o cliente Otavio Guimaraes e voltou", "pii": [{"tipo": "nome", "valor": "Otavio Guimaraes"}], "preservar": ["entrega", "voltou"]}
+{"id": "pii-058", "grupo": "nome", "texto": "reclamacao do seu Osvaldo sobre a fatura", "pii": [{"tipo": "nome", "valor": "Osvaldo"}], "preservar": ["fatura"]}
+{"id": "pii-059", "grupo": "misto", "texto": "Oi, sou o Wellington Nascimento, cpf 529 982 247 25, tel 51 99876.5432, email w.nascimento@exemplo.com. O boleto nao baixou.", "pii": [{"tipo": "nome", "valor": "Wellington Nascimento"}, {"tipo": "cpf", "valor": "529 982 247 25"}, {"tipo": "telefone", "valor": "51 99876.5432"}, {"tipo": "email", "valor": "w.nascimento@exemplo.com"}], "preservar": ["boleto"]}
+{"id": "pii-060", "grupo": "misto", "texto": "pedido 88421 atrasado. cliente Jéssica Prado (41) 3222-1100 jessica.prado@exemplo.com", "pii": [{"tipo": "nome", "valor": "Jéssica Prado"}, {"tipo": "telefone", "valor": "(41) 3222-1100"}, {"tipo": "email", "valor": "jessica.prado@exemplo.com"}], "preservar": ["pedido 88421", "atrasado"]}
+{"id": "pii-061", "grupo": "falso-positivo", "texto": "a loja de São Paulo esta sem sistema", "pii": [], "preservar": ["São Paulo"]}
+{"id": "pii-062", "grupo": "falso-positivo", "texto": "a carga saiu do porto de Santos ontem", "pii": [], "preservar": ["Santos"]}
+{"id": "pii-063", "grupo": "falso-positivo", "texto": "filial de São José dos Campos sem vpn", "pii": [], "preservar": ["São José dos Campos"]}
+{"id": "pii-064", "grupo": "falso-positivo", "texto": "pedido 1234567890123 nao aparece no rastreio", "pii": [], "preservar": ["1234567890123"]}
+{"id": "pii-065", "grupo": "falso-positivo", "texto": "protocolo 20261204001 aberto ontem", "pii": [], "preservar": ["20261204001"]}
+{"id": "pii-066", "grupo": "falso-positivo", "texto": "cnpj 12.345.678/0001-90 com razao social errada", "pii": [], "preservar": ["12.345.678/0001-90"]}
+{"id": "pii-067", "grupo": "falso-positivo", "texto": "nota fiscal 000.123.456 sem xml", "pii": [], "preservar": ["000.123.456"]}
+{"id": "pii-068", "grupo": "falso-positivo", "texto": "o boleto de 1.234,56 venceu dia 10/12/2026", "pii": [], "preservar": ["1.234,56", "10/12/2026"]}
+{"id": "pii-069", "grupo": "falso-positivo", "texto": "erro 500 na tela de pedidos desde as 14:30", "pii": [], "preservar": ["erro 500", "14:30"]}
+{"id": "pii-070", "grupo": "falso-positivo", "texto": "sou o responsavel pela loja e o caixa travou", "pii": [], "preservar": ["responsavel", "caixa travou"]}
+{"id": "pii-071", "grupo": "falso-positivo", "texto": "Bom dia. Nota Fiscal nao emite no Portal Novo", "pii": [], "preservar": ["Nota Fiscal", "Portal Novo"]}
+{"id": "pii-072", "grupo": "falso-positivo", "texto": "o cliente cobrando a entrega de leite e a rocha da obra", "pii": [], "preservar": ["cliente cobrando", "leite", "rocha"]}
+{"id": "pii-073", "grupo": "falso-positivo", "texto": "codigo de rastreio BR123456789BR parado", "pii": [], "preservar": ["BR123456789BR"]}
+{"id": "pii-074", "grupo": "falso-positivo", "texto": "sku 7891000100103 sem estoque no erp", "pii": [], "preservar": ["7891000100103"]}
+{"id": "pii-075", "grupo": "falso-positivo", "texto": "aqui e da loja 12, o romaneio 4455 6677 nao fecha", "pii": [], "preservar": ["loja 12", "4455 6677"]}
+{"id": "pii-076", "grupo": "falso-positivo", "texto": "a transportadora Rapido Sul atrasou a coleta", "pii": [], "preservar": ["transportadora", "coleta"]}
+{"id": "pii-077", "grupo": "falso-positivo", "texto": "ramal 4432 nao toca, ja reiniciei o aparelho", "pii": [], "preservar": ["ramal 4432"]}

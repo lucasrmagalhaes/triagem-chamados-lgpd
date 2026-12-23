@@ -56,3 +56,14 @@ function media(valores: number[]): number {
   if (valores.length === 0) return 0;
   return valores.reduce((soma, valor) => soma + valor, 0) / valores.length;
 }
+
+/** Intervalo de Wilson de 95% para uma proporcao. Com n pequeno, e mais honesto que o ponto sozinho. */
+export function intervaloWilson(acertos: number, n: number): { inferior: number; superior: number } {
+  if (n === 0) return { inferior: 0, superior: 0 };
+  const z = 1.96;
+  const p = acertos / n;
+  const denominador = 1 + (z * z) / n;
+  const centro = (p + (z * z) / (2 * n)) / denominador;
+  const margem = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / denominador;
+  return { inferior: Math.max(0, centro - margem), superior: Math.min(1, centro + margem) };
+}

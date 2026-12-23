@@ -26,9 +26,11 @@
     "fila_logistica": 50
   },
   "splits": {
-    "avaliacao": 61,
-    "treino": 239
+    "treino": 240,
+    "avaliacao": 60
   },
+  "grupos": 178,
+  "gruposNoHoldout": 37,
   "tipos": {
     "ambiguo": 78,
     "misto": 99,

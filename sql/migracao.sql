@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS chamados (
   atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Coluna acrescentada depois da primeira versao: o ALTER deixa a migracao idempotente em banco antigo.
+ALTER TABLE chamados ADD COLUMN IF NOT EXISTS motivos_revisao JSONB NOT NULL DEFAULT '[]'::jsonb;
+
 CREATE INDEX IF NOT EXISTS chamados_status_idx ON chamados (status, criado_em);
 
 CREATE TABLE IF NOT EXISTS auditoria (

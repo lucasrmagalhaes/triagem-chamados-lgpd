@@ -26,8 +26,7 @@ export function diagnosticar(texto: string): DiagnosticoHeuristico {
 
   const melhor = ranking[0];
   const segundo = ranking[1];
-  const margem =
-    melhor.pontos === 0 ? 0 : (melhor.pontos - segundo.pontos) / (melhor.pontos + segundo.pontos + 1);
+  const margem = melhor.pontos === 0 ? 0 : (melhor.pontos - segundo.pontos) / (melhor.pontos + segundo.pontos + 1);
   const confianca = melhor.pontos === 0 ? 0.3 : arredondar(0.42 + margem * 0.55);
   return {
     categoria: melhor.pontos === 0 ? 'duvida' : melhor.categoria,

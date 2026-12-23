@@ -1,12 +1,31 @@
 import { normalizar } from '../dominio/texto';
 
+/** Muda quando a receita do vetor muda: vetores de versoes diferentes nao se comparam. */
+export const IDENTIFICADOR_EMBEDDING_LOCAL = 'local/hash-256-v2';
+
+// biome-ignore format: lista compacta
+const SEM_SINAL = new Set([
+  'que', 'pra', 'para', 'por', 'com', 'sem', 'nao', 'naum', 'mais', 'mas', 'meu', 'minha', 'voce', 'ele',
+  'ela', 'isso', 'esse', 'essa', 'este', 'esta', 'aqui', 'opa', 'bom', 'dia', 'boa', 'tarde', 'fala',
+  'pessoal', 'desculpa', 'texto', 'valeu', 'obrigado', 'obrigada', 'abs', 'blz', 'aff', 'sla', 'mano', 'vei',
+  'tbm', 'tambem', 'foi', 'ser', 'tem', 'ter', 'estao', 'muito', 'como', 'quando', 'ate', 'desde', 'ontem',
+  'hoje', 'cpf', 'email', 'telefone', 'nome', 'dos', 'das', 'nos', 'nas', 'uma',
+]);
+
+/**
+ * Vetor lexical sem modelo: cada palavra e cada trigrama de letras cai num balde por hash.
+ * Saudacao, giria, palavra funcional e marcador de mascara ("[CPF_1]") ficam de fora, porque
+ * aproximavam chamados pelo jeito de escrever e nao pelo assunto. Bigramas tambem sairam.
+ * As duas escolhas foram feitas na validacao cruzada do treino, sem olhar o holdout.
+ */
 export function embeddingLocal(texto: string, dimensoes: number): number[] {
   const vetor = new Array<number>(dimensoes).fill(0);
-  const base = normalizar(texto);
-  const tokens = base.split(/[^a-z0-9]+/).filter((token) => token.length >= 3);
+  const base = normalizar(texto).replace(/\[[a-z]+_\d+\]/g, ' ');
+  const tokens = base.split(/[^a-z0-9]+/).filter((token) => token.length >= 3 && !SEM_SINAL.has(token));
   const pecas = [...tokens];
-  for (let i = 0; i < tokens.length - 1; i += 1) pecas.push(`${tokens[i]}_${tokens[i + 1]}`);
-  for (let i = 0; i < base.length - 2; i += 1) pecas.push(base.slice(i, i + 3));
+  for (const token of tokens) {
+    for (let i = 0; i < token.length - 2; i += 1) pecas.push(`#${token.slice(i, i + 3)}`);
+  }
 
   for (const peca of pecas) {
     const hash = hash32(peca);

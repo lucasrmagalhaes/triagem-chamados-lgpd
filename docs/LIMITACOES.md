@@ -1,0 +1,64 @@
+# Limitações e o que nunca rodou
+
+Uma lista só, para quem quer saber até onde este repositório vai antes de ler o resto. Nada aqui está escondido em outro documento; os links levam ao detalhe e à medição.
+
+## O que nunca foi executado
+
+| item | por quê | o que existe no lugar |
+| --- | --- | --- |
+| Os três LLMs pelo AI Gateway | sem chave neste ambiente | O agente roda nos testes com modelo simulado (`MockLanguageModelV4`). A tabela de comparação de modelos do README está vazia de propósito |
+| Embedding do gateway | sem chave | Embedding por hash (padrão) e um modelo semântico local, medido em experimento à parte |
+| Langfuse | sem chave | Código de telemetria escrito, nunca exercitado |
+| `docker build` e `docker compose up` | sem Docker na máquina | `Dockerfile` e `docker-compose.yml` revisados por leitura |
+| Servidor Postgres de verdade | sem Docker | O caminho Postgres roda nos testes contra o PGlite (Postgres em WASM) com pgvector, pelo driver `pg` real |
+| Terraform (`plan`, `apply`, `validate`) | sem conta AWS nem o binário | Esqueleto revisado por leitura, com pendências conhecidas |
+| `Makefile` | sem `make` na máquina | Cada alvo só chama um script `npm` que foi executado |
+| Workflow do GitHub Actions no GitHub | repositório trabalhado localmente | Os mesmos passos passam com `npm run verificar` |
+
+A consequência mais importante: **este repositório não tem nenhum número de qualidade de LLM.** O que ele demonstra é o que fica em volta do modelo (mascaramento, guardrail, roteamento, revisão, auditoria, avaliação) e um harness pronto para medir o modelo quando houver chave.
+
+## Dados
+
+- **O dataset é sintético.** 300 chamados gerados a partir de 178 frases-base escritas à mão. Os números medem o comportamento do código neste conjunto; não estimam o desempenho em chamados reais.
+- **O holdout é pequeno.** 60 itens. O melhor baseline tem intervalo de 95% de 0,541 a 0,773. Diferenças de poucos pontos não significam nada.
+- **Rótulo de fila não é independente.** Ele sai da mesma política usada na previsão, então a métrica de fila acompanha a de categoria.
+- **Quem escreveu os casos também escreveu o código.** Vale para o dataset de triagem e, com mais peso, para o conjunto adversarial de PII.
+
+## Mascaramento
+
+Detalhe e exemplos reais em [MASCARAMENTO.md](MASCARAMENTO.md#limites).
+
+- Nome em minúscula, fora da lista e sem frase de apresentação passa ("quem abriu foi o kevin").
+- RG, endereço, data de nascimento, cartão e chave Pix aleatória não são procurados.
+- Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF.
+- O guardrail usa o mesmo detector: barra caminho de código que esqueça de mascarar, não formato desconhecido.
+- O recall de 0,985 é de um conjunto de regressão de 77 casos, não de produção.
+- Sem `HASH_SEGREDO`, o `hashOriginal` é um SHA-256 puro e permite testar CPFs candidatos por força bruta.
+- Mascarar não é anonimizar: o contexto ainda pode identificar a pessoa.
+
+## Classificação e avaliação
+
+Detalhe em [AVALIACAO.md](AVALIACAO.md).
+
+- Os classificadores medidos são baselines sem modelo. O melhor acerta 0,667 da categoria e 0,433 da prioridade.
+- A recuperação de vizinhos é fraca com os dois embeddings testados (precisão@4 de 0,263 e 0,313, contra 0,167 do acaso).
+- A confiança do heurístico não é calibrada (ECE de 0,270). O limiar funciona porque ela ordena bem no topo, e só no topo.
+- O limiar padrão de 0,72 foi calibrado para o heurístico. Para um LLM ele é um chute até a curva ser refeita.
+- O experimento com embedding semântico rodou em uma máquina só e fica fora do CI.
+
+## Segurança
+
+- **Injeção de prompt.** A fila é recalculada pela política e o texto vai delimitado ([ADR 0002](adr/0002-fila-pela-politica.md)), mas um chamado que convença o modelo a trocar a categoria com confiança alta passa. Não há conjunto de ataques nem medição contra modelo real.
+- **Autenticação.** Um token único, sem usuários nem papéis. Quem tem o token lê a fila de revisão e a auditoria inteiras.
+- **Limite de requisições.** Em memória, por instância e por IP. Atrás de um balanceador ele enxerga o IP do balanceador.
+- **Auditoria.** A aplicação só insere, mas o banco não impede alteração. Não há assinatura nem encadeamento dos eventos.
+- **Transporte.** O esqueleto Terraform expõe HTTP na porta 80. Sem HTTPS, o token trafega em claro.
+- **Retenção.** Não há expurgo do texto mascarado nem dos eventos.
+
+## Operação
+
+- Sem fila nem processamento assíncrono: a triagem acontece dentro da requisição. Com LLM, a latência do modelo é a latência da API.
+- Sem timeout nem fallback próprios quando o provedor falha; fica só o comportamento padrão do AI SDK. Uma falha do modelo vira 500.
+- Sem métricas de serviço (latência, taxa de revisão, distribuição de categorias) além do que está no banco.
+- Sem migrações versionadas: há um único `sql/migracao.sql` idempotente.
+- Trocar o modelo de embedding exige refazer o seed dos exemplos.

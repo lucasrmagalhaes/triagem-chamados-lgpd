@@ -6,18 +6,10 @@ import type { ChamadoRotulado } from '../dominio/esquema';
 import { cpfValido, detectarPii } from '../mascaramento/mascaramento';
 import { NOMES_SINTETICOS } from '../mascaramento/mascaramento';
 import { filaPorPolitica } from '../agente/politica';
-import {
-  AMBIGUO,
-  ASIDES,
-  CONTEXTOS,
-  FECHOS,
-  LEXICO,
-  PARAFRASE,
-  RELATO,
-  SAUDACOES,
-} from './frases';
+import { AMBIGUO, ASIDES, CONTEXTOS, FECHOS, LEXICO, PARAFRASE, RELATO, SAUDACOES } from './frases';
 
 export const SEMENTE_DATASET = 42;
+export const FRACAO_AVALIACAO = 0.2;
 
 const PLANO: Record<Categoria, Record<Prioridade, number>> = {
   acesso: { baixa: 10, media: 18, alta: 14, urgente: 8 },
@@ -46,44 +38,70 @@ export function gerarDataset(semente = SEMENTE_DATASET): ChamadoRotulado[] {
           prioridade,
           ambiguo: tipo !== 'direto',
           tipo,
+          grupo: grupoDe(miolo),
         });
       }
     }
   }
 
-  const porCategoria = new Map<Categoria, ChamadoRotulado[]>();
-  for (const categoria of CATEGORIAS) porCategoria.set(categoria, []);
+  const itens = rascunhos.map((item, indice) => ({
+    ...item,
+    id: `ch-${String(indice + 1).padStart(4, '0')}`,
+    fila: filaPorPolitica(item.categoria, item.texto, item.prioridade),
+  }));
+  const holdout = gruposDeAvaliacao(itens);
+  return itens.map((item) => ({
+    id: item.id,
+    texto: item.texto,
+    categoria: item.categoria,
+    prioridade: item.prioridade,
+    fila: item.fila,
+    ambiguo: item.ambiguo,
+    tipo: item.tipo,
+    grupo: item.grupo,
+    split: holdout.has(item.grupo) ? 'avaliacao' : 'treino',
+  }));
+}
 
-  rascunhos.forEach((item, indice) => {
-    const fila = filaPorPolitica(item.categoria, item.texto, item.prioridade);
-    const registro: ChamadoRotulado = {
-      id: `ch-${String(indice + 1).padStart(4, '0')}`,
-      texto: item.texto,
-      categoria: item.categoria,
-      prioridade: item.prioridade,
-      fila,
-      ambiguo: item.ambiguo,
-      tipo: item.tipo,
-      split: 'treino',
-    };
-    porCategoria.get(item.categoria)?.push(registro);
-  });
-
-  const saida: ChamadoRotulado[] = [];
+/**
+ * A mesma frase-base aparece em varios chamados, so com saudacao, giria e PII diferentes.
+ * O split e feito por grupo: nenhum chamado do holdout tem a frase-base no treino.
+ * Os grupos entram no holdout, em ordem embaralhada pela semente, ate cada categoria
+ * chegar perto de 20% dos seus chamados.
+ */
+function gruposDeAvaliacao(itens: Array<{ grupo: string; categoria: Categoria }>): Set<string> {
+  const porGrupo = new Map<string, Categoria[]>();
+  for (const item of itens) porGrupo.set(item.grupo, [...(porGrupo.get(item.grupo) ?? []), item.categoria]);
+  const meta = new Map<Categoria, number>();
   for (const categoria of CATEGORIAS) {
-    const itens = embaralhar(porCategoria.get(categoria) ?? [], sementeDaCategoria(categoria));
-    itens.forEach((item, indice) => {
-      saida.push({ ...item, split: indice % 5 === 0 ? 'avaliacao' : 'treino' });
-    });
+    meta.set(categoria, Math.round(itens.filter((item) => item.categoria === categoria).length * FRACAO_AVALIACAO));
   }
-  return saida.sort((a, b) => a.id.localeCompare(b.id));
+  const usados = new Map<Categoria, number>(CATEGORIAS.map((categoria) => [categoria, 0]));
+  const escolhidos = new Set<string>();
+  for (const grupo of embaralhar([...porGrupo.keys()].sort(), SEMENTE_DATASET)) {
+    const categorias = porGrupo.get(grupo) ?? [];
+    const principal = categorias[0];
+    if ((usados.get(principal) ?? 0) + categorias.length > (meta.get(principal) ?? 0)) continue;
+    escolhidos.add(grupo);
+    for (const categoria of categorias) usados.set(categoria, (usados.get(categoria) ?? 0) + 1);
+  }
+  return escolhidos;
+}
+
+function grupoDe(miolo: string): string {
+  let hash = 2166136261;
+  for (const char of miolo.trim().toLowerCase()) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `g-${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 export function escreverDataset(destino = path.join(process.cwd(), 'dataset')): ChamadoRotulado[] {
   const itens = gerarDataset();
   mkdirSync(destino, { recursive: true });
-  writeFileSync(path.join(destino, 'chamados.jsonl'), itens.map((item) => JSON.stringify(item)).join('\n') + '\n');
-  writeFileSync(path.join(destino, 'manifesto.json'), JSON.stringify(manifesto(itens), null, 2) + '\n');
+  writeFileSync(path.join(destino, 'chamados.jsonl'), `${itens.map((item) => JSON.stringify(item)).join('\n')}\n`);
+  writeFileSync(path.join(destino, 'manifesto.json'), `${JSON.stringify(manifesto(itens), null, 2)}\n`);
   return itens;
 }
 
@@ -101,6 +119,8 @@ export function manifesto(itens: ChamadoRotulado[]) {
     prioridades: contar('prioridade'),
     filas: contar('fila'),
     splits: contar('split'),
+    grupos: new Set(itens.map((item) => item.grupo)).size,
+    gruposNoHoldout: new Set(itens.filter((item) => item.split === 'avaliacao').map((item) => item.grupo)).size,
     tipos: contar('tipo'),
     comPii: itens.filter((item) => detectarPii(item.texto).length > 0).length,
   };
@@ -219,7 +239,8 @@ function inserirPii(texto: string, aleatorio: () => number): string {
 function sortearPii(aleatorio: () => number): string {
   if (aleatorio() > 0.48) return '';
   const primeiro = escolher(NOMES_SINTETICOS.primeiros, aleatorio);
-  const artigo = primeiro === 'ana' || primeiro === 'maria' || primeiro === 'camila' || primeiro === 'juliana' ? 'a' : 'o';
+  const artigo =
+    primeiro === 'ana' || primeiro === 'maria' || primeiro === 'camila' || primeiro === 'juliana' ? 'a' : 'o';
   const nome = `${primeiro} ${escolher(NOMES_SINTETICOS.sobrenomes, aleatorio)}`;
   const cpf = gerarCpf(aleatorio);
   const email = `${nome.replace(/\s+/g, '.').toLowerCase()}${Math.floor(aleatorio() * 80)}@exemplo.com`;
@@ -238,7 +259,8 @@ export function gerarCpf(aleatorio: () => number): string {
   const d2 = digitoCpf([...base, d1]);
   const digitos = [...base, d1, d2].join('');
   if (!cpfValido(digitos)) throw new Error('gerador de CPF produziu numero invalido');
-  if (aleatorio() < 0.5) return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+  if (aleatorio() < 0.5)
+    return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
   return digitos;
 }
 
@@ -291,12 +313,6 @@ function embaralhar<T>(itens: T[], semente: number): T[] {
     copia[j] = atual;
   }
   return copia;
-}
-
-function sementeDaCategoria(categoria: string): number {
-  let soma = SEMENTE_DATASET;
-  for (const char of categoria) soma = (Math.imul(soma, 33) + char.charCodeAt(0)) >>> 0;
-  return soma || 1;
 }
 
 function criarAleatorio(semente: number): () => number {
