@@ -8,6 +8,12 @@ import { ServicoEmbedding } from '../embeddings/servico';
 import { BancoPostgres } from '../persistencia/postgres';
 import { esquemaChamadoResposta, esquemaEventoAuditoria } from './contrato';
 
+/**
+ * Dois grupos vizinhos do CPF do teste, com ou sem separador. Procurar um grupo so ("529") acusa vazamento
+ * onde nao ha: o UUID e o hash do chamado sao sorteados a cada execucao e de vez em quando contem esses digitos.
+ */
+const CPF_CRU = /529\D{0,3}982|982\D{0,3}247/;
+
 describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
   let url: string;
   let parar: () => Promise<void>;
@@ -66,11 +72,11 @@ describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
       expect(guardado.referenciaExterna).toBe('HD-77');
       // O que volta do Postgres obedece ao mesmo contrato publicado em /openapi.json.
       esquemaChamadoResposta.parse(guardado);
-      expect(JSON.stringify(guardado)).not.toMatch(/529|982|247/);
+      expect(JSON.stringify(guardado)).not.toMatch(CPF_CRU);
       const eventos = await (await fetch(`${segunda.base}/auditoria?chamadoId=${id}`)).json();
       expect(eventos).toHaveLength(1);
       esquemaEventoAuditoria.parse(eventos[0]);
-      expect(JSON.stringify(eventos)).not.toMatch(/529|982|247/);
+      expect(JSON.stringify(eventos)).not.toMatch(CPF_CRU);
 
       if (guardado.status === 'revisao') {
         const decisao = { categoria: 'acesso', prioridade: 'media', fila: 'fila_acessos' };
