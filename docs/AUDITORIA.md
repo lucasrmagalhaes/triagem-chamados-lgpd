@@ -77,3 +77,9 @@ Releitura do repositório só como leitor: o que alguém entende em cinco minuto
 - Calibrar a confiança (por exemplo, regressão isotônica na validação cruzada) antes de aplicar o limiar. Hoje o ECE é só medido.
 - O experimento de embedding semântico não entra no CI (modelo de 470 MB) e só rodou em uma máquina.
 - Os diagramas foram validados pelo parser do Mermaid, não renderizados no GitHub. Vale abrir `docs/ARQUITETURA.md` e `docs/AVALIACAO.md` lá e conferir, em especial o gráfico (`xychart-beta`), que é o tipo mais novo.
+
+## Revisão de 23/12/2026
+
+- **Teste que falhava ao acaso.** O teste com Postgres procurava os grupos do CPF (`529`, `982`, `247`) soltos no JSON inteiro, que traz um UUID e um hash sorteados. Em 200 mil sorteios, 5,95% continham um desses grupos sem vazamento nenhum. A checagem agora procura dois grupos vizinhos.
+- **`docs/EXEMPLOS.md` estava atrás do código.** Faltavam `motivosRevisao` e `sinaisInjecao`, e o passo do CI que compara o arquivo com a saída gerada falharia.
+- **CPF com hífen em todos os separadores** (`390-533-447-05`) e email com `(arroba)` passavam sem máscara. Os dois entraram nas regras, com teste também para o caso contrário: protocolo de 11 dígitos em que o dígito verificador não fecha continua no texto.

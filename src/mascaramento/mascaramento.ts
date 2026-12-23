@@ -149,7 +149,7 @@ export function detectarPii(texto: string): OcorrenciaPii[] {
   coletar(texto, /[a-zA-Z0-9._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
   coletar(
     texto,
-    /[a-zA-Z0-9._%+-]+\s+arroba\s+[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
+    /[a-zA-Z0-9._%+-]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
     'email',
     achados,
   );
@@ -214,7 +214,9 @@ function coletar(texto: string, regex: RegExp, tipo: TipoPii, destino: Ocorrenci
 function cpfs(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   coletar(texto, /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, 'cpf', achados);
-  for (const match of texto.matchAll(/(?<![\d.])\d{3}[. ]?\d{3}[. ]?\d{3}[-. /]?\d{2}(?!\d)/g)) {
+  // Cada separador pode ser ponto, hifen, barra ou espaco. O que segura o falso positivo e o digito verificador.
+  const solto = /(?<![\d.])\d{3}(?:\s?[-–./]\s?|\s)?\d{3}(?:\s?[-–./]\s?|\s)?\d{3}(?:\s?[-–./]\s?|\s)?\d{2}(?!\d)/g;
+  for (const match of texto.matchAll(solto)) {
     const valor = match[0];
     const inicio = match.index ?? 0;
     const rotulado = ROTULO_CPF.test(texto.slice(Math.max(0, inicio - 24), inicio));
