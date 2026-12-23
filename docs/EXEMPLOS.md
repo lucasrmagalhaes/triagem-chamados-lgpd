@@ -72,6 +72,7 @@ Resposta: `201`
   "tokensSaida": 0,
   "latenciaMs": 1,
   "status": "classificado",
+  "motivosRevisao": [],
   "decisaoHumana": null,
   "criadoEm": "2026-01-01T12:00:00.000Z",
   "atualizadoEm": "2026-01-01T12:00:00.000Z"
@@ -123,6 +124,9 @@ Resposta: `201`
   "tokensSaida": 0,
   "latenciaMs": 1,
   "status": "revisao",
+  "motivosRevisao": [
+    "confianca_baixa"
+  ],
   "decisaoHumana": null,
   "criadoEm": "2026-01-01T12:00:00.000Z",
   "atualizadoEm": "2026-01-01T12:00:00.000Z"
@@ -176,6 +180,9 @@ Resposta: `201`
   "tokensSaida": 0,
   "latenciaMs": 1,
   "status": "decidido",
+  "motivosRevisao": [
+    "confianca_baixa"
+  ],
   "decisaoHumana": {
     "categoria": "acesso",
     "prioridade": "alta",
@@ -235,6 +242,10 @@ Resposta: `200`
       "filaEfetiva": "fila_revisao",
       "filaDoAgente": "fila_atendimento",
       "filaDivergente": false,
+      "motivosRevisao": [
+        "confianca_baixa"
+      ],
+      "sinaisInjecao": [],
       "confianca": 0.3,
       "limiar": 0.72,
       "tiposPii": [

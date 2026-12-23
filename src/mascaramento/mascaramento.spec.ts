@@ -74,6 +74,28 @@ describe('mascaramento de dados pessoais', () => {
     expect(detectarPii('atraso de dois dias na entrega')).toEqual([]);
   });
 
+  it('mascara CPF com hifen, travessao ou espaco em volta em qualquer separador', () => {
+    for (const cpf of ['390-533-447-05', '390 533 447 - 05', '390.533.447 – 05', '390/533/447/05', '390-533.447 05']) {
+      expect(mascararTexto(`o documento dele e ${cpf} mesmo`).texto).toBe('o documento dele e [CPF_1] mesmo');
+    }
+  });
+
+  it('nao confunde protocolo ou codigo com CPF quando o digito verificador nao fecha', () => {
+    for (const codigo of ['390-533-447-06', '123-456-789-01', '2026-390-533-447']) {
+      expect(mascararTexto(`protocolo ${codigo} aberto`).texto).toBe(`protocolo ${codigo} aberto`);
+    }
+  });
+
+  it('mascara email com arroba por extenso entre parenteses ou colchetes', () => {
+    for (const email of [
+      'joao.silva(arroba)empresa.com',
+      'joao.silva [at] empresa.com.br',
+      'joao (arroba) empresa ponto com',
+    ]) {
+      expect(mascararTexto(`responder para ${email}`).texto).toBe('responder para [EMAIL_1]');
+    }
+  });
+
   it('mascara CPF escrito com espacos, barra ou sem validar o digito quando vem rotulado', () => {
     for (const texto of [
       'segue o cpf: 529 982 247 25',

@@ -6,9 +6,9 @@ O que o detector faz, como foi medido e onde ele falha. A decisão de mascarar a
 
 O detector (`src/mascaramento/mascaramento.ts`) não usa modelo. Ele junta:
 
-- **CPF**: com pontuação canônica sempre; com espaços, barra ou só dígitos quando o dígito verificador fecha ou a palavra "cpf" vem antes. Um pedido de 11 dígitos continua no texto.
+- **CPF**: com pontuação canônica sempre; com espaço, ponto, hífen, travessão ou barra em qualquer separador, ou só dígitos, quando o dígito verificador fecha ou a palavra "cpf" vem antes. Um pedido de 11 dígitos continua no texto.
 - **Telefone**: DDD válido com celular ou fixo, com espaço, ponto, hífen, parênteses ou `+55`; celular sem DDD; fixo sem DDD só depois de rótulo ("telefone:", "zap").
-- **Email**: formato comum, com espaço em volta do `@` ou escrito "arroba".
+- **Email**: formato comum, com espaço em volta do `@`, escrito "arroba" ou entre parênteses e colchetes, como `(arroba)` e `[at]`.
 - **Nome**: lista de nomes e sobrenomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura ("Att,", "Atenciosamente"), rótulo ("cliente", "sr.", "dona"), sequência de palavras com inicial maiúscula e sobrenome colado em nome conhecido. Lugares ("São Paulo", "porto de Santos") e papéis ("sou o responsável") ficam de fora.
 
 A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exemplos, prompt, ferramenta do agente). Ela protege contra um caminho de código que esqueça de mascarar; **não** protege contra um formato que o detector não conhece.
