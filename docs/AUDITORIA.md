@@ -1,6 +1,6 @@
 # Auditoria do repositório
 
-Leitura feita em 04/12/2026, no papel de quem avalia o repositório para uma vaga de AI Engineer: README, estrutura, testes, CI, código e honestidade dos números, nessa ordem.
+Leitura feita em 04/12/2026, nesta ordem: README, estrutura, testes, CI, código e honestidade dos números.
 
 ## Estado encontrado
 
@@ -14,13 +14,13 @@ Pontos fortes que valem preservar:
 
 Varredura de segredos: nenhum segredo, `.env`, chave ou dado pessoal real no working tree. O dataset é sintético (domínio `exemplo.com`, CPFs gerados). A senha `triagem` do `docker-compose.yml` é de banco local de desenvolvimento.
 
-## O que um avaliador nota em cinco minutos
+## O que se nota em cinco minutos
 
 Em ordem de impacto, com o que foi feito em cada item.
 
 | # | Achado | Por que pesa | O que foi feito |
 | --- | --- | --- | --- |
-| 1 | A avaliação media só um contador de palavras. A busca vetorial (few-shot) existia, mas nenhum número a media, e o próprio README dizia que 47 dos 61 itens do holdout tinham a mesma frase-base no treino | É o centro de uma vaga de AI Engineer: sem medir a recuperação e sem holdout limpo, o harness não sustenta nenhuma decisão | Holdout separado por frase-base (campo `grupo`); baselines `knn-local` e `hibrido-local`; precisão@k, acerto@k e MRR; intervalo de Wilson. Resultado: com holdout limpo, o embedding local fica perto do acaso (precisão@4 de 0,263 contra 0,167) e o heurístico continua o melhor baseline (0,667). O README agora diz isso |
+| 1 | A avaliação media só um contador de palavras. A busca vetorial (few-shot) existia, mas nenhum número a media, e o próprio README dizia que 47 dos 61 itens do holdout tinham a mesma frase-base no treino | É o centro do projeto: sem medir a recuperação e sem holdout limpo, o harness não sustenta nenhuma decisão | Holdout separado por frase-base (campo `grupo`); baselines `knn-local` e `hibrido-local`; precisão@k, acerto@k e MRR; intervalo de Wilson. Resultado: com holdout limpo, o embedding local fica perto do acaso (precisão@4 de 0,263 contra 0,167) e o heurístico continua o melhor baseline (0,667). O README agora diz isso |
 | 2 | O limiar 0,72 mandava 75% do holdout para revisão por construção, sem calibração | Um limiar não calibrado anula o argumento de "automação com revisão" | Curva cobertura × acerto e escolha do limiar por validação cruzada de 5 dobras por grupo no treino. Com meta de 90%, o heurístico automatiza 23% do holdout (13 certos em 14) |
 | 3 | Limites do mascaramento listados, mas não medidos nem corrigidos: CPF com espaços, telefone com espaço ou ponto e "Att, Nome" passavam crus; "São Paulo" virava "São [NOME_1]" | Em um projeto com LGPD no título, é o primeiro ponto que um revisor testa | Conjunto adversarial de 77 casos versionado. Recall de 0,394 (26/66) para 0,985 (65/66); trechos legítimos preservados de 77/81 para 81/81. O conjunto foi escrito junto com a correção: é regressão, não estimativa de produção |
 | 4 | API sem autenticação e sem limite de requisições; `referenciaExterna` fora do mascaramento; `hashOriginal` em SHA-256 sem sal | Fila de revisão e auditoria abertas; hash de texto curto com CPF é reversível por força bruta | Token Bearer opcional, limite por IP, `referenciaExterna` só em formato de código, HMAC com `HASH_SEGREDO`. Sem as variáveis a API continua aberta para uso local e avisa no log |
@@ -52,8 +52,8 @@ Releitura do repositório só como leitor: o que alguém entende em cinco minuto
 
 | # | Achado | Por que pesa | O que foi feito |
 | --- | --- | --- | --- |
-| 17 | O README tinha passado de 400 linhas, com a avaliação inteira, o mascaramento inteiro e as limitações espalhadas em cinco seções | O avaliador lê o começo e desiste; o que importa (o que foi medido e o que não foi) ficava no meio | README reorganizado: aviso do que nunca rodou no topo, sumário, resultados resumidos e mapa da documentação. O detalhe foi para `docs/AVALIACAO.md`, `docs/MASCARAMENTO.md` e `docs/LIMITACOES.md` |
-| 18 | Um diagrama só, de fluxo. Nada sobre quem chama quem, estados do chamado, modelo de dados ou o laço do agente | São as perguntas de uma entrevista de design | `docs/ARQUITETURA.md` com sete diagramas (componentes, sequência do chamado, estados, laço de ferramentas do agente, entidades, avaliação, implantação) e a tabela de quem enxerga o quê. A sintaxe de todos foi validada com o parser do Mermaid |
+| 17 | O README tinha passado de 400 linhas, com a avaliação inteira, o mascaramento inteiro e as limitações espalhadas em cinco seções | Quem abre lê só o começo; o que importa (o que foi medido e o que não foi) ficava no meio | README reorganizado: aviso do que nunca rodou no topo, sumário, resultados resumidos e mapa da documentação. O detalhe foi para `docs/AVALIACAO.md`, `docs/MASCARAMENTO.md` e `docs/LIMITACOES.md` |
+| 18 | Um diagrama só, de fluxo. Nada sobre quem chama quem, estados do chamado, modelo de dados ou o laço do agente | São as primeiras perguntas de quem vai manter o projeto | `docs/ARQUITETURA.md` com sete diagramas (componentes, sequência do chamado, estados, laço de ferramentas do agente, entidades, avaliação, implantação) e a tabela de quem enxerga o quê. A sintaxe de todos foi validada com o parser do Mermaid |
 | 19 | O único exemplo de resposta era um JSON colado à mão no README | Exemplo colado envelhece e ninguém percebe | `npm run exemplos` sobe a API, faz 13 chamadas e escreve `docs/EXEMPLOS.md`. Ids, datas e latência viram valor fixo; o CI regenera e compara |
 | 20 | Uma decisão registrada (ADR 0001); as outras só em uma linha de tabela | Trade-off sem alternativa descartada não mostra raciocínio | ADRs 0002 (fila pela política), 0003 (protocolo de avaliação) e 0004 (embedding padrão), cada um com contexto, alternativas e custo |
 | 21 | Os limites do mascaramento eram descritos em prosa | "Passa nome fora da lista" convence menos do que a entrada e a saída | Tabelas com entradas e saídas reais do detector, inclusive os vazamentos e os falsos positivos |
