@@ -9,13 +9,13 @@ Uma lista só, para quem quer saber até onde este repositório vai antes de ler
 | Os três LLMs pelo AI Gateway | sem chave neste ambiente | O agente roda nos testes com modelo simulado (`MockLanguageModelV4`). A tabela de comparação de modelos do README está vazia de propósito |
 | Embedding do gateway | sem chave | Embedding por hash (padrão) e um modelo semântico local, medido em experimento à parte |
 | Langfuse | sem chave | Código de telemetria escrito, nunca exercitado |
-| `docker build` e `docker compose up` | sem Docker na máquina | `Dockerfile` e `docker-compose.yml` revisados por leitura |
-| Servidor Postgres de verdade | sem Docker | O caminho Postgres roda nos testes contra o PGlite (Postgres em WASM) com pgvector, pelo driver `pg` real |
 | Terraform (`plan`, `apply`, `validate`) | sem conta AWS nem o binário | Esqueleto revisado por leitura, com pendências conhecidas |
 | `Makefile` | sem `make` na máquina | Cada alvo só chama um script `npm` que foi executado |
 | Workflow do GitHub Actions no GitHub | repositório trabalhado localmente | Os mesmos passos passam com `npm run verificar` |
 
 A consequência mais importante: **este repositório não tem nenhum número de qualidade de LLM.** O que ele demonstra é o que fica em volta do modelo (mascaramento, guardrail, roteamento, revisão, auditoria, avaliação) e um harness pronto para medir o modelo quando houver chave.
+
+Executado depois da primeira versão desta lista: `docker build` e `docker compose up` (imagem, Postgres 16 com pgvector, seed e API) rodaram com `make demo-docker`, que também virou um job do CI. Continuam sem execução o pool sob concorrência e `DATABASE_SSL=true`.
 
 ## Dados
 
@@ -32,7 +32,7 @@ Detalhe e exemplos reais em [MASCARAMENTO.md](MASCARAMENTO.md#limites).
 - RG, endereço, data de nascimento, cartão e chave Pix aleatória não são procurados.
 - Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF.
 - O guardrail usa o mesmo detector: barra caminho de código que esqueça de mascarar, não formato desconhecido.
-- O recall de 0,985 é de um conjunto de regressão de 77 casos, não de produção.
+- O recall de 0,985 é de um conjunto de regressão de 77 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31).
 - Sem `HASH_SEGREDO`, o `hashOriginal` é um SHA-256 puro e permite testar CPFs candidatos por força bruta.
 - Mascarar não é anonimizar: o contexto ainda pode identificar a pessoa.
 
@@ -48,7 +48,7 @@ Detalhe em [AVALIACAO.md](AVALIACAO.md).
 
 ## Segurança
 
-- **Injeção de prompt.** A fila é recalculada pela política e o texto vai delimitado ([ADR 0002](adr/0002-fila-pela-politica.md)), mas um chamado que convença o modelo a trocar a categoria com confiança alta passa. Não há conjunto de ataques nem medição contra modelo real.
+- **Injeção de prompt.** A fila é recalculada pela política e o texto vai delimitado ([ADR 0002](adr/0002-fila-pela-politica.md)), mas um chamado que convença o modelo a trocar a categoria com confiança alta passa. Contra um modelo simulado que obedece a tudo, 4 de 44 ataques conhecidos e 8 de 20 ataques por paráfrase, digitação ou injeção indireta saem automatizados ([eval/RELATORIO.md](../eval/RELATORIO.md#injeção-de-prompt)). Não há medição contra modelo real.
 - **Autenticação.** Um token único, sem usuários nem papéis. Quem tem o token lê a fila de revisão e a auditoria inteiras.
 - **Limite de requisições.** Em memória, por instância e por IP. Atrás de um balanceador ele enxerga o IP do balanceador.
 - **Auditoria.** A aplicação só insere, mas o banco não impede alteração. Não há assinatura nem encadeamento dos eventos.

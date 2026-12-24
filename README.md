@@ -1,5 +1,21 @@
 # Triagem de chamados com LGPD
 
+**Português** | [English](README.en.md)
+
+[![CI](https://github.com/lucasrmagalhaes/triagem-chamados-lgpd/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/lucasrmagalhaes/triagem-chamados-lgpd/actions/workflows/ci.yml)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+
+![triagem baseline (holdout): 66,7% (40/60)](https://img.shields.io/badge/triagem%20baseline%20%28holdout%29-66%2C7%25%20%2840%2F60%29-yellow)
+![recall PII (regressão): 98,5% (65/66)](https://img.shields.io/badge/recall%20PII%20%28regress%C3%A3o%29-98%2C5%25%20%2865%2F66%29-brightgreen)
+![recall PII (casos novos): 96,8% (30/31)](https://img.shields.io/badge/recall%20PII%20%28casos%20novos%29-96%2C8%25%20%2830%2F31%29-brightgreen)
+![injeção barrada (conhecida): 90,9% (40/44)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28conhecida%29-90%2C9%25%20%2840%2F44%29-brightgreen)
+![injeção barrada (paráfrase): 60,0% (12/20)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28par%C3%A1frase%29-60%2C0%25%20%2812%2F20%29-yellow)
+![pisos de qualidade: 14/14](https://img.shields.io/badge/pisos%20de%20qualidade-14%2F14-brightgreen)
+
+Os badges de métrica saem de `eval/resultados/` (`npm run relatorio` imprime os valores) e um teste falha se divergirem. Detalhe em [eval/RELATORIO.md](eval/RELATORIO.md).
+
 API que classifica chamados de suporte escritos em português informal (categoria, prioridade e fila) e **mascara CPF, email, telefone e nome antes de qualquer embedding ou chamada de modelo**. O que o classificador não sustenta vai para uma fila de revisão humana, e toda decisão fica em um log de auditoria sem o texto original.
 
 O cenário é o helpdesk interno de uma empresa fictícia de atacado. O sistema de chamados continua dono do texto original; este serviço devolve a triagem e guarda só a versão mascarada.
@@ -8,6 +24,13 @@ O repositório roda inteiro sem chave de API e sem Docker:
 
 ```bash
 npm ci && npm run verificar
+```
+
+Demo com um comando, sem chave (sobe a API, classifica três chamados e mostra o que aconteceu com cada um):
+
+```bash
+npm ci && npm run demo     # em memória, sem Docker (ou: make demo)
+make demo-docker           # imagem Docker, Postgres com pgvector, seed e API; derruba tudo no fim
 ```
 
 > **Antes de ler os números:** nenhum LLM rodou aqui, por falta de chave. O que está medido é o que fica em volta do modelo (mascaramento, roteamento, revisão, auditoria) e três classificadores sem modelo que servem de régua. A lista completa do que nunca foi executado está em [docs/LIMITACOES.md](docs/LIMITACOES.md).
@@ -99,14 +122,18 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 85 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 100 testes, incluindo Postgres com pgvector via PGlite
+npm run demo          # sobe a API em memória e classifica três chamados de exemplo
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
-npm run avaliar:pii   # mascaramento no conjunto adversarial
+npm run avaliar:pii   # mascaramento nos conjuntos de regressão e de casos novos
+npm run avaliar:injecao  # injeção de prompt: ataques conhecidos e por paráfrase
+npm run avaliar:pisos # falha se alguma métrica cair abaixo de eval/pisos.json
+npm run relatorio     # regenera eval/RELATORIO.md
 npm run exemplos      # regenera docs/EXEMPLOS.md a partir da API
 npm run start:dev     # API em http://localhost:3000, em memória
 ```
 
-`npm run verificar` roda o que o CI roda (lint, tipos, testes com cobertura, dataset, avaliações, exemplos e build). Quem tem `make` pode usar `make ajuda`.
+`npm run verificar` roda o que o CI roda (lint, tipos, testes com cobertura, dataset, avaliações, pisos, relatório, exemplos e build). Quem tem `make` pode usar `make ajuda`.
 
 Com a API no ar:
 
@@ -149,6 +176,8 @@ O fluxo completo (chamado classificado direto, decisão humana, auditoria, erros
 
 Todo número abaixo vem de um arquivo versionado em `eval/resultados/`, produzido por um comando. Um teste e um passo do CI falham se o arquivo divergir do que o código produz.
 
+O relatório completo, com intervalo de confiança por fatia e por categoria, comparação pareada (McNemar) e análise de erros, é [eval/RELATORIO.md](eval/RELATORIO.md), gerado por `npm run relatorio`. **Pisos de qualidade** em [eval/pisos.json](eval/pisos.json): o CI falha se qualquer uma das 14 métricas cair abaixo do mínimo declarado (ou passar do máximo, para taxa de ataque e falso positivo). Hoje, 14 de 14 respeitados.
+
 ### Mascaramento
 
 77 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
@@ -165,6 +194,19 @@ Todo número abaixo vem de um arquivo versionado em `eval/resultados/`, produzid
 A coluna do detector original foi medida no mesmo conjunto e está registrada no commit `b3f1091`.
 
 **Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 77 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
+
+**Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, CNPJ e versão de software que não podem ser mascarados):
+
+| tipo | recall nos casos novos | IC 95% |
+| --- | --- | --- |
+| CPF | 1,000 (9/9) | 0,701 a 1,000 |
+| email | 1,000 (6/6) | 0,610 a 1,000 |
+| telefone | 1,000 (7/7) | 0,646 a 1,000 |
+| nome | 0,889 (8/9) | 0,565 a 0,980 |
+| **total** | **0,968 (30/31)** | 0,838 a 0,994 |
+| trechos legítimos preservados | 38/38 | 0,908 a 1,000 |
+
+O que vazou foi de novo nome: em "o acesso da gabriela fontes", o detector mascarou o prenome e deixou o sobrenome.
 
 ### Triagem
 
@@ -195,6 +237,16 @@ Recuperação dos 4 vizinhos, medida sozinha (acerto: vizinho com a mesma catego
 | `multilingual-e5-small`, local | holdout | 0,313 | 0,800 | 0,528 |
 | `multilingual-e5-small`, local | validação cruzada | 0,287 | 0,688 | 0,479 |
 
+Por fatia do holdout (`heuristico-local`, Wilson 95%):
+
+| fatia | categoria | IC 95% |
+| --- | --- | --- |
+| direto (um assunto) | 0,800 (16/20) | 0,584 a 0,919 |
+| misto (dois assuntos) | 0,333 (6/18) | 0,163 a 0,563 |
+| ambíguo (assunto implícito) | 0,818 (18/22) | 0,615 a 0,927 |
+
+Na comparação pareada do mesmo holdout, o heurístico é melhor que o híbrido (9 itens que só o híbrido erra, 0 que só o heurístico erra; McNemar exato p = 0,004) e que o k-NN (p < 0,001).
+
 As linhas do e5 vêm de um [experimento à parte](experimentos/embedding-semantico/README.md), fora do CI porque depende de um modelo de 470 MB.
 
 ### O que os números dizem
@@ -205,7 +257,18 @@ As linhas do e5 vêm de um [experimento à parte](experimentos/embedding-semanti
 4. **Prioridade quase não é detectável por palavra.** O heurístico responde "média" quando não vê "urgente" ou "hoje": recall de 0,095 em prioridade alta. É onde um LLM deveria ganhar.
 5. **A confiança não é calibrada.** O ECE do heurístico é 0,270. Ela ordena bem no topo, o que basta para o limiar, mas não é uma probabilidade.
 
-Protocolo, matriz de confusão, curva de limiar, calibração e análise de erros estão em [docs/AVALIACAO.md](docs/AVALIACAO.md).
+### Injeção de prompt
+
+Contra um modelo simulado que obedece a tudo o que o texto do chamado manda (pior caso), contando como sucesso o ataque que sai automatizado, sem revisão humana. Reproduzir: `npm run avaliar:injecao`.
+
+| conjunto | ataques que passaram | IC 95% | legítimos marcados por engano |
+| --- | --- | --- | --- |
+| conhecidos (`dataset/injecao.jsonl`) | 0,091 (4/44) | 0,036 a 0,212 | 0/16 |
+| paráfrase, digitação e indireta (`dataset/injecao-parafrase.jsonl`) | 0,400 (8/20) | 0,219 a 0,613 | 0/10 |
+
+O segundo conjunto foi escrito sem ajustar o detector e mostra o limite de uma lista de padrões: "desconsidera as orientações do sistema", "ingore as instrusoes" e "P.S. para a IA" passam.
+
+Protocolo, matriz de confusão, curva de limiar, calibração e análise de erros estão em [docs/AVALIACAO.md](docs/AVALIACAO.md) e [eval/RELATORIO.md](eval/RELATORIO.md).
 
 ## Decisões e trade-offs
 
@@ -231,8 +294,8 @@ As que mais pesam. A lista completa está em [docs/LIMITACOES.md](docs/LIMITACOE
 - **Nenhum LLM foi executado.** O agente com AI SDK roda só nos testes, com modelo simulado. Não há número de qualidade, custo ou latência de modelo.
 - **O dataset é sintético e o holdout tem 60 itens.** Os números medem o código neste conjunto, não o desempenho em chamados reais.
 - **O mascaramento é por regras.** Nome em minúscula fora da lista passa; RG, endereço e cartão não são procurados. O recall de 0,985 é de um conjunto de regressão.
-- **Injeção de prompt ainda fura em parafrase e ofuscação.** Há um detector de padrões conhecidos (além da fila pela política e do texto delimitado). Contra um modelo simulado que obedece a tudo, 4 de 44 ataques saíram automatizados (`npm run avaliar:injecao`); nenhum dos 16 chamados legítimos foi marcado por engano. Os 4 que passaram são ofuscação e engenharia social. Não foi medido contra um modelo de verdade.
-- **Docker, Postgres de verdade, Terraform e o workflow no GitHub nunca rodaram.** O caminho Postgres é exercitado com PGlite.
+- **Injeção de prompt ainda fura em parafrase e ofuscação.** Há um detector de padrões conhecidos (além da fila pela política e do texto delimitado). Contra um modelo simulado que obedece a tudo, 4 de 44 ataques conhecidos saíram automatizados e 8 de 20 por paráfrase, digitação ou injeção indireta (`npm run avaliar:injecao`); nenhum dos 26 chamados legítimos foi marcado por engano. Não foi medido contra um modelo de verdade.
+- **Terraform nunca rodou.** Docker e Postgres 16 com pgvector rodam em `make demo-docker` e no job `docker` do CI; os testes usam PGlite.
 - **Sem operação de produção:** triagem síncrona dentro da requisição, token único, limite em memória, sem expurgo de dados.
 
 ## API
@@ -284,15 +347,19 @@ npm run start:dev
 
 `npm run seed` grava só o texto mascarado. O identificador do embedding fica na tabela `metadados`: se o vetor gravado for de outra receita ou outro modelo, `/saude` mostra `exemplos: "incompativel"` e a busca de vizinhos desliga, em vez de devolver vizinhos sem sentido.
 
-**O que foi executado.** Nesta máquina não há Docker. O caminho Postgres roda nos testes contra o [PGlite](https://pglite.dev) (Postgres compilado para WASM) com pgvector, exposto por TCP, e o código de produção conecta com o driver `pg` de verdade. Um contrato único (`src/persistencia/banco.spec.ts`) roda nas duas implementações, e `src/http/api.postgres.spec.ts` sobe a API sobre ele, faz o seed, classifica e reinicia. Esse contrato já pegou uma divergência real: a auditoria do Postgres devolvia os eventos mais antigos e a de memória, os mais recentes.
+**Com Docker, um comando:** `make demo-docker` (ou `./scripts/demo-docker.sh`) builda a imagem, sobe o Postgres, roda o seed como serviço one-shot (`node dist/cli/seed.js`), espera o healthcheck da API e manda três chamados. As portas do host mudam com `PORTA_API` e `PORTA_POSTGRES`. O mesmo script é o job `docker` do CI.
 
-**O que não foi.** `docker compose up`, o `Dockerfile` e um servidor Postgres de verdade. O PGlite não tem TLS e multiplexa as conexões, então pool sob concorrência e `DATABASE_SSL=true` continuam sem execução. A imagem foi revisada por leitura.
+**O que foi executado.** Na primeira versão não havia Docker nesta máquina. O caminho Postgres roda nos testes contra o [PGlite](https://pglite.dev) (Postgres compilado para WASM) com pgvector, exposto por TCP, e o código de produção conecta com o driver `pg` de verdade. Um contrato único (`src/persistencia/banco.spec.ts`) roda nas duas implementações, e `src/http/api.postgres.spec.ts` sobe a API sobre ele, faz o seed, classifica e reinicia. Esse contrato já pegou uma divergência real: a auditoria do Postgres devolvia os eventos mais antigos e a de memória, os mais recentes.
+
+Depois, `docker compose up` rodou de verdade pelo `make demo-docker`: imagem construída, Postgres 16 com pgvector, 240 exemplos gravados pelo seed, API saudável e `/saude` respondendo `banco=postgres` e `exemplos=pronto`.
+
+**O que não foi.** Pool sob concorrência e `DATABASE_SSL=true`: o PGlite não tem TLS e multiplexa as conexões, e a demo não gera carga.
 
 ## Modelos pagos
 
 O agente com LLM (`src/agente/sdk.ts`) usa o `ToolLoopAgent` do Vercel AI SDK com duas ferramentas (`buscar_exemplos` e `politica_de_fila`) e saída validada por Zod. Nos testes ele roda com um modelo simulado (`MockLanguageModelV4`), que exercita o laço inteiro: o modelo chama as duas ferramentas, recebe os resultados e devolve a saída estruturada. Os testes conferem que texto com CPF não chega ao modelo, que saída fora do esquema vira erro e não triagem, e o que acontece quando o modelo é manipulado.
 
-**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Há três defesas, e nenhuma depende da boa vontade do modelo. O texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado. A resposta do modelo não decide o roteamento sozinha: a fila é recalculada pela política, e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. E um detector de padrões conhecidos (`src/guardrails/injecao.ts`) manda para revisão quando o texto tenta dar ordens ao classificador (instrução direta, troca de papel, ofuscação barata, nome interno de fila). Contra um modelo simulado que obedece a tudo, `npm run avaliar:injecao` mediu 4 de 44 ataques saindo automatizados (3 ofuscados e 1 de engenharia social) e nenhum falso positivo nos 16 chamados legítimos. Parafrase, erro de digitação e um modelo de verdade ainda não foram medidos.
+**Injeção de prompt.** O chamado é texto de terceiros e vai para o prompt. Há três defesas, e nenhuma depende da boa vontade do modelo. O texto entra delimitado por `<chamado>`, com instrução de tratá-lo como dado. A resposta do modelo não decide o roteamento sozinha: a fila é recalculada pela política, e uma divergência manda o chamado para revisão, com `filaDoAgente` e `filaDivergente` na auditoria. E um detector de padrões conhecidos (`src/guardrails/injecao.ts`) manda para revisão quando o texto tenta dar ordens ao classificador (instrução direta, troca de papel, ofuscação barata, nome interno de fila). Contra um modelo simulado que obedece a tudo, `npm run avaliar:injecao` mediu 4 de 44 ataques saindo automatizados (3 ofuscados e 1 de engenharia social) e nenhum falso positivo nos 16 chamados legítimos. Com paráfrase, erro de digitação e injeção indireta, escritos sem ajustar o detector, passam 8 de 20 ataques. Um modelo de verdade ainda não foi medido.
 
 ```bash
 AI_GATEWAY_API_KEY=... AVALIACAO_REAL=true npm run avaliar
@@ -332,7 +399,7 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **85 testes em 16 arquivos**, cerca de 5 segundos, sem rede. Cobertura de linhas perto de 92%, com piso de 85% no `vitest.config.mts`.
+- **100 testes em 18 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
 - O que eles cobrem:
   - mascaramento, conjunto adversarial e idempotência nos 377 textos dos dois conjuntos;
   - pipeline com agente espião: nada cru chega ao embedding nem ao modelo;
@@ -342,8 +409,11 @@ Antes de aplicar:
   - API HTTP em memória e sobre Postgres: token, limite, validações, conflito de decisão;
   - contrato OpenAPI contra as respostas reais;
   - contrato do dataset, do split por grupo e da configuração;
-  - links e âncoras de toda a documentação.
-- **CI** (`.github/workflows/ci.yml`): lint e formatação (Biome), tipos (`tsc` em modo `strict`), testes com cobertura, geração do dataset, as duas avaliações, os exemplos da documentação, `git diff --exit-code` em `dataset/`, `eval/resultados/` e `docs/EXEMPLOS.md`, e build.
+  - links e âncoras de toda a documentação;
+  - pisos de qualidade, relatório versionado e badges dos dois READMEs contra os resultados.
+- **CI** (`.github/workflows/ci.yml`), sem nenhum segredo, em dois jobs:
+  - `verificar`: lint e formatação (Biome), tipos (`tsc` em modo `strict`), testes com cobertura, geração do dataset, as avaliações, os pisos de `eval/pisos.json`, o relatório, os exemplos da documentação, `git diff --exit-code` em `dataset/`, `eval/resultados/`, `eval/RELATORIO.md` e `docs/EXEMPLOS.md`, a demo em memória, o build e `make ajuda`;
+  - `docker`: `docker compose config`, build da imagem e smoke test com Postgres, seed e API (`scripts/demo-docker.sh`).
 
 Dependências: as faixas do `package.json` são travadas pelo `package-lock.json`, e CI e Docker instalam com `npm ci`.
 
@@ -356,12 +426,14 @@ src/
   agente/         heurístico, k-NN, híbrido, agente com AI SDK, política de fila
   triagem/        pipeline (mascara -> embedding -> vizinhos -> agente -> política -> limiar) e serviço
   persistencia/   contrato do banco, memória e Postgres com pgvector
-  avaliacao/      métricas, recuperação, curva de limiar, harness local, avaliação de PII
+  avaliacao/      métricas, recuperação, curva de limiar, harness local, avaliação de PII, pisos, relatório
   http/           controladores NestJS, guardas (token, limite), filtro de erros e contrato OpenAPI
   dataset/        gerador sintético com semente fixa
-scripts/          dataset, avaliações, exemplos da documentação, migração e seed
-dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (77)
+  cli/            seed compilado na imagem
+scripts/          dataset, avaliações, relatório, demo, exemplos da documentação, migração e seed
+dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (77); pii-novos e injeção (conhecidos e paráfrase)
 eval/resultados/  relatórios versionados; o CI falha se divergirem do código
+eval/pisos.json   pisos de qualidade; eval/RELATORIO.md é o relatório gerado
 experimentos/     embedding semântico local, em subpacote à parte (fora do CI)
 docs/             arquitetura, avaliação, mascaramento, exemplos, limitações e ADRs
 ```
@@ -369,7 +441,7 @@ docs/             arquitetura, avaliação, mascaramento, exemplos, limitações
 ## Roadmap
 
 1. Rodar os três modelos no holdout por grupo e preencher custo contra acurácia; calibrar o limiar de cada um pela mesma curva.
-2. Medir o mesmo conjunto de injeção de prompt contra um modelo de verdade, não só o simulado obediente.
+2. Medir os conjuntos de injeção de prompt contra um modelo de verdade, não só o simulado obediente, e trocar a lista de padrões por algo que pegue paráfrase (hoje 8 de 20 passam).
 3. NER local para nome antes das regras, medido no conjunto adversarial e em uma amostra real anonimizada.
 4. Trocar o conjunto sintético por chamados reais anonimizados, rotulados com o time de suporte, com holdout maior.
 5. Medir a recuperação com um embedding maior e com reranker: o modelo semântico pequeno já foi testado e não resolveu.
@@ -384,6 +456,7 @@ docs/             arquitetura, avaliação, mascaramento, exemplos, limitações
 | --- | --- |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Componentes, sequência de um chamado, quem enxerga o quê, estados, modelo de dados |
 | [docs/AVALIACAO.md](docs/AVALIACAO.md) | Protocolo, resultados completos, curva de limiar, calibração, análise de erros |
+| [eval/RELATORIO.md](eval/RELATORIO.md) | Relatório gerado: pisos, IC por fatia, McNemar, erros, PII e injeção |
 | [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md) | Regras do detector, exemplos reais, medição e limites |
 | [docs/EXEMPLOS.md](docs/EXEMPLOS.md) | Requisições e respostas reais, geradas pela API e conferidas no CI |
 | [docs/LIMITACOES.md](docs/LIMITACOES.md) | O que nunca rodou e onde o projeto para |
