@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { esquemaTriagem } from '../dominio/esquema';
 import { CATEGORIAS, EXEMPLOS_K, FILAS_MODELO, PRIORIDADES } from '../dominio/taxonomia';
 import { assertSemPii, mascararTexto } from '../mascaramento/mascaramento';
+import { ajustesDoModelo } from './modelos';
 import { filaPorPolitica } from './politica';
 import type { ExemploSimilar, ResultadoModelo } from './tipos';
 
@@ -51,6 +52,7 @@ export async function classificarComSdk(opcoes: {
   ].join('\n');
   assertSemPii(prompt);
 
+  const ajustes = ajustesDoModelo(opcoes.modeloId);
   const agent = new ToolLoopAgent({
     model: opcoes.model,
     instructions: INSTRUCOES,
@@ -96,7 +98,8 @@ export async function classificarComSdk(opcoes: {
       description: 'Classificacao estruturada do chamado mascarado.',
     }),
     stopWhen: isStepCount(6),
-    maxOutputTokens: 500,
+    maxOutputTokens: ajustes.maxOutputTokens,
+    ...(ajustes.providerOptions ? { providerOptions: ajustes.providerOptions } : {}),
     telemetry: opcoes.telemetria
       ? {
           isEnabled: true,
