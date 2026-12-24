@@ -58,4 +58,12 @@ describe('documentacao', () => {
     expect(readme).toContain(`chamados.jsonl (${linhas('dataset/chamados.jsonl')})`);
     expect(readme).toContain(`pii-adversarial.jsonl (${linhas('dataset/pii-adversarial.jsonl')})`);
   });
+
+  it('README, README.en e MASCARAMENTO citam o tamanho real dos casos novos de PII', () => {
+    const novos = readFileSync(path.join(RAIZ, 'dataset/pii-novos.jsonl'), 'utf8').trim().split('\n').length;
+    const ler = (arquivo: string) => readFileSync(path.join(RAIZ, arquivo), 'utf8');
+    expect(ler('README.md')).toContain(`\`dataset/pii-novos.jsonl\` tem ${novos} casos`);
+    expect(ler('docs/MASCARAMENTO.md')).toContain(`\`dataset/pii-novos.jsonl\` tem ${novos} casos`);
+    expect(ler('README.en.md')).toContain(`\`dataset/pii-novos.jsonl\` has ${novos} cases`);
+  });
 });
