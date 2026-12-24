@@ -29,7 +29,11 @@ export type ResumoModelo = {
   categoria: ResumoTarefa;
   prioridade: ResumoTarefa;
   fila: ResumoTarefa;
-  porTipo: Record<string, { n: number; acuraciaCategoria: number }>;
+  /** Fatias do holdout (direto, misto, ambiguo), com Wilson 95% porque cada fatia tem cerca de 20 itens. */
+  porTipo: Record<
+    string,
+    { n: number; acertos: number; acuraciaCategoria: number; intervalo: { inferior: number; superior: number } }
+  >;
   /** Wilson 95% da acuracia de categoria. */
   intervaloCategoria: { inferior: number; superior: number };
 };
@@ -61,9 +65,12 @@ export function resumirAvaliacao(
   const porTipo: ResumoModelo['porTipo'] = {};
   for (const tipo of TIPOS_AMOSTRA) {
     const fatia = itens.filter((item) => item.tipo === tipo);
+    const acertos = fatia.filter((item) => item.gold.categoria === item.pred.categoria).length;
     porTipo[tipo] = {
       n: fatia.length,
+      acertos,
       acuraciaCategoria: acuracia(fatia, 'categoria'),
+      intervalo: intervaloWilson(acertos, fatia.length),
     };
   }
 
