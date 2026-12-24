@@ -201,6 +201,17 @@ O que o desenho garante, independente do que o modelo faça:
 
 O que não garante: a categoria e a confiança são do modelo. Um chamado escrito para convencê-lo a responder outra categoria com confiança alta passa pelo limiar.
 
+### Parâmetros por modelo
+
+`classificarComSdk` não define `temperature`, `top_p`, `top_k`, `toolChoice` (fica `auto`) nem thinking. A única diferença por modelo está em `src/agente/modelos.ts`:
+
+| Modelo | `maxOutputTokens` | `providerOptions` |
+| --- | --- | --- |
+| Claude Opus 5.6 e Sonnet 5.6 (`anthropic/claude-sonnet-5.6`, `claude-sonnet-5-6`) | 4000 | `anthropic: { thinking: { type: 'adaptive' }, effort: 'low', structuredOutputMode: 'outputFormat' }` |
+| Todos os outros | 500 | nenhum |
+
+No Claude 5.6 o thinking não desliga: `disabled`, `between_tools` e `budget_tokens` devolvem 400, assim como sampling e `tool_choice` forçado. Effort `low` basta para classificar e custa menos que o padrão `medium`. `outputFormat` força a saída estruturada nativa da Anthropic: no modo `jsonTool` o provedor criaria uma ferramenta `json` com `tool_choice` forçado. O limite maior existe porque os tokens de thinking contam em `max_tokens`. O teste `src/agente/modelos.spec.ts` confere, com modelo simulado, o que chega ao provedor nos dois casos.
+
 ## Dados
 
 ```mermaid
