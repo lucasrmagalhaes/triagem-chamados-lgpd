@@ -10,12 +10,10 @@ Uma lista só, para quem quer saber até onde este repositório vai antes de ler
 | Embedding do gateway | sem chave | Embedding por hash (padrão) e um modelo semântico local, medido em experimento à parte |
 | Langfuse | sem chave | Código de telemetria escrito, nunca exercitado |
 | Terraform (`plan`, `apply`, `validate`) | sem conta AWS nem o binário | Esqueleto revisado por leitura, com pendências conhecidas |
-| `Makefile` | sem `make` na máquina | Cada alvo só chama um script `npm` que foi executado |
-| Workflow do GitHub Actions no GitHub | repositório trabalhado localmente | Os mesmos passos passam com `npm run verificar` |
 
 A consequência mais importante: **este repositório não tem nenhum número de qualidade de LLM.** O que ele demonstra é o que fica em volta do modelo (mascaramento, guardrail, roteamento, revisão, auditoria, avaliação) e um harness pronto para medir o modelo quando houver chave.
 
-Executado depois da primeira versão desta lista: `docker build` e `docker compose up` (imagem, Postgres 16 com pgvector, seed e API) rodaram com `make demo-docker`, que também virou um job do CI. Continuam sem execução o pool sob concorrência e `DATABASE_SSL=true`.
+Executado depois da primeira versão desta lista: `docker build` e `docker compose up` (imagem, Postgres 16 com pgvector, seed e API) rodaram com `make demo-docker`, que também virou um job do CI. O workflow do GitHub Actions passou no próprio GitHub, nos jobs `verificar` e `docker`, e ali roda `make ajuda`; os demais alvos do `Makefile` só chamam scripts `npm` que foram executados. Continuam sem execução o pool sob concorrência e `DATABASE_SSL=true`.
 
 ## Dados
 
