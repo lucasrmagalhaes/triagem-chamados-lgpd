@@ -372,9 +372,11 @@ Esse comando roda os três modelos no mesmo holdout e grava `eval/resultados/gat
 | `heuristico-local` | 0 | 0,667 | 0,686 | 0,767 | 0 |
 | `openai/gpt-5-nano` | 0,05 / 0,40 | | | | |
 | `google/gemini-2.5-flash-lite` | 0,10 / 0,40 | | | | |
-| `anthropic/claude-haiku-4.5` | 1,00 / 5,00 | | | | |
+| `anthropic/claude-sonnet-5.6` | 2,00 / 10,00 | | | | |
 
-Preços do catálogo `https://ai-gateway.vercel.sh/v1/models`, conferidos em 20/11/2026. Com rede, o script tenta atualizar a tabela ao vivo.
+Preços do catálogo `https://ai-gateway.vercel.sh/v1/models`, conferidos em 20/11/2026 (o `anthropic/claude-sonnet-5.6` em 24/12/2026). Com rede, o script tenta atualizar a tabela ao vivo. O `anthropic/claude-haiku-4.5`, que estava na lista até a troca pelo Sonnet 5.6, continua aceito em `AVALIACAO_MODELOS` e com preço na tabela do código (1,00 / 5,00).
+
+**Claude 5.6.** O Opus 5.6 e o Sonnet 5.6 sempre rodam com thinking adaptativo. A API da Anthropic devolve 400 para thinking desligado (`disabled`, `between_tools`), para `budget_tokens`, para `temperature`/`top_p`/`top_k` e para `tool_choice` forçado. O agente não envia nenhum desses parâmetros. Quando o id é de um Claude 5.6 (`anthropic/claude-sonnet-5.6` no gateway, `claude-sonnet-5-6` na API direta), `src/agente/modelos.ts` acrescenta `providerOptions.anthropic` com três ajustes: thinking adaptativo, effort `low` e `structuredOutputMode: 'outputFormat'`. O último usa a saída estruturada nativa no lugar da ferramenta `json` com `tool_choice` forçado. O limite de saída também sobe para 4000 tokens, porque o thinking conta no `max_tokens`. Os outros modelos seguem sem `providerOptions` e com 500. O padrão da triagem (`MODELO_TRIAGEM`) continua `google/gemini-2.5-flash-lite`. O Sonnet 5.6 entra só na comparação, e quem configurar um Claude 5.6 na triagem recebe os mesmos ajustes.
 
 O limiar é por classificador. Para um LLM, 0,72 **não** foi calibrado: a confiança que o modelo declara precisa passar pela mesma curva antes de valer alguma coisa.
 

@@ -376,9 +376,11 @@ That command runs the three models on the same holdout and writes `eval/resultad
 | `heuristico-local` | 0 | 0.667 | 0.686 | 0.767 | 0 |
 | `openai/gpt-5-nano` | 0.05 / 0.40 | | | | |
 | `google/gemini-2.5-flash-lite` | 0.10 / 0.40 | | | | |
-| `anthropic/claude-haiku-4.5` | 1.00 / 5.00 | | | | |
+| `anthropic/claude-sonnet-5.6` | 2.00 / 10.00 | | | | |
 
-Prices from the `https://ai-gateway.vercel.sh/v1/models` catalog, checked on 2026-11-20. With network access, the script tries to refresh the table live.
+Prices from the `https://ai-gateway.vercel.sh/v1/models` catalog, checked on 2026-11-20 (`anthropic/claude-sonnet-5.6` on 2026-12-24). With network access, the script tries to refresh the table live. `anthropic/claude-haiku-4.5`, which was on the list until it was replaced by Sonnet 5.6, is still accepted in `AVALIACAO_MODELOS` and keeps its price in the code's table (1.00 / 5.00).
+
+**Claude 5.6.** Opus 5.6 and Sonnet 5.6 always run with adaptive thinking. The Anthropic API returns 400 for disabled thinking (`disabled`, `between_tools`), for `budget_tokens`, for `temperature`/`top_p`/`top_k` and for forced `tool_choice`. The agent sends none of these parameters. When the id is a Claude 5.6 one (`anthropic/claude-sonnet-5.6` on the gateway, `claude-sonnet-5-6` on the direct API), `src/agente/modelos.ts` adds `providerOptions.anthropic` with three settings: adaptive thinking, effort `low` and `structuredOutputMode: 'outputFormat'`. The last one uses native structured output instead of the `json` tool with forced `tool_choice`. The output limit also goes up to 4000 tokens, because thinking counts toward `max_tokens`. The other models keep no `providerOptions` and 500. The triage default (`MODELO_TRIAGEM`) stays `google/gemini-2.5-flash-lite`. Sonnet 5.6 is only in the comparison, and anyone who configures a Claude 5.6 for triage gets the same settings.
 
 The threshold is per classifier. For an LLM, 0.72 was **not** calibrated: the confidence the model reports has to go through the same curve before it is worth anything.
 

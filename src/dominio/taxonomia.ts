@@ -35,5 +35,5 @@ export const MODELO_EMBEDDING_PADRAO = 'openai/text-embedding-3-small';
 export const MODELOS_AVALIACAO_PADRAO = [
   'openai/gpt-5-nano',
   'google/gemini-2.5-flash-lite',
-  'anthropic/claude-haiku-4.5',
+  'anthropic/claude-sonnet-5.6',
 ] as const;

@@ -6,10 +6,13 @@ export type PrecoModelo = {
 /**
  * USD por token, catalogo publico do AI Gateway em 20/11/2026.
  * Campo pricing.input / pricing.output de https://ai-gateway.vercel.sh/v1/models
+ * Excecao: anthropic/claude-sonnet-5.6 foi conferido no mesmo catalogo em 24/12/2026.
+ * O claude-haiku-4.5 saiu da lista padrao, mas fica aqui porque continua aceito em AVALIACAO_MODELOS.
  */
 export const PRECOS_CATALOGO_2026_11_20: Record<string, PrecoModelo> = {
   'openai/gpt-5-nano': { entradaPorToken: 0.00000005, saidaPorToken: 0.0000004 },
   'google/gemini-2.5-flash-lite': { entradaPorToken: 0.0000001, saidaPorToken: 0.0000004 },
+  'anthropic/claude-sonnet-5.6': { entradaPorToken: 0.000002, saidaPorToken: 0.00001 },
   'anthropic/claude-haiku-4.5': { entradaPorToken: 0.000001, saidaPorToken: 0.000005 },
   'openai/text-embedding-3-small': { entradaPorToken: 0.00000002, saidaPorToken: 0 },
 };
