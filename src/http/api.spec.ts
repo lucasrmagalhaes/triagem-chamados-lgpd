@@ -73,7 +73,11 @@ describe('API HTTP', () => {
       'encaminhado_revisao',
       'decisao_humana',
     ]);
-    expect(JSON.stringify(eventos)).not.toContain('390');
+    // Os eventos levam UUIDs e hashes aleatorios: procurar so '390' falharia por acaso.
+    // Procura o CPF inteiro, com e sem pontuacao.
+    const auditoriaSerializada = JSON.stringify(eventos);
+    expect(auditoriaSerializada).not.toContain('390.533.447-05');
+    expect(auditoriaSerializada).not.toContain('39053344705');
   });
 
   it('recusa id que nao e UUID com 400 e devolve 404 para id desconhecido', async () => {
