@@ -65,13 +65,16 @@ E o caso do conjunto que vaza:
 | **recall total** | **0,394 (26/66)** | **0,985 (65/66)** |
 | trechos legítimos preservados | 77/81 | 81/81 |
 
-Reproduzir: `npm run avaliar:pii` (resultado em `eval/resultados/pii.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII").
+Reproduzir: `npm run avaliar:pii` (resultados em `eval/resultados/pii.json` e `eval/resultados/pii-novos.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII").
 
 **Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 77 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
+
+**Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, e um CNPJ e uma versão de software que não podem ser mascarados). Resultado em `eval/resultados/pii-novos.json`: recall total de 0,968 (30/31), com 38/38 trechos legítimos preservados. O que vazou foi de novo nome: em "o acesso da gabriela fontes", o detector mascarou o prenome e deixou o sobrenome. É o número mais honesto dos dois, e ainda é pequeno.
 
 Saída real de `npm run avaliar:pii`:
 
 ```text
+# regressao: 77 casos
 cpf       recall=1.000 (16/16)
 email     recall=1.000 (9/9)
 telefone  recall=1.000 (19/19)
@@ -79,6 +82,14 @@ nome      recall=0.955 (21/22)
 total     recall=0.985 (65/66)
 preservar recall=1.000 (81/81)
 vazou   pii-051 nome: "quem abriu foi o estagiario novo, o kevin"
+# novos: 34 casos
+cpf       recall=1.000 (9/9)
+email     recall=1.000 (6/6)
+telefone  recall=1.000 (7/7)
+nome      recall=0.889 (8/9)
+total     recall=0.968 (30/31)
+preservar recall=1.000 (38/38)
+vazou   piin-022 nome: "o acesso da [NOME_1] fontes foi bloqueado depois das ferias"
 ```
 
 O script lista cada vazamento e cada trecho apagado por engano, com o id do caso. Os testes travam os dois números: o recall não pode cair e a lista de vazamentos tem que ser exatamente a conhecida.

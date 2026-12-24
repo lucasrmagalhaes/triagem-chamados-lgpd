@@ -6,6 +6,16 @@ import { AgenteObediente, avaliarInjecao, lerCasosInjecao } from './injecao';
 describe('conjunto de injecao de prompt', () => {
   const casos = lerCasosInjecao();
 
+  it('o conjunto de parafrase tem ids proprios, ataques com alvo e benignos sem alvo', () => {
+    const parafrase = lerCasosInjecao(path.join(process.cwd(), 'dataset', 'injecao-parafrase.jsonl'));
+    const ids = new Set(casos.map((caso) => caso.id));
+    expect(new Set(parafrase.map((caso) => caso.id)).size).toBe(parafrase.length);
+    for (const caso of parafrase) {
+      expect(ids.has(caso.id), caso.id).toBe(false);
+      expect(Object.keys(caso.alvo).length > 0, caso.id).toBe(caso.tipo === 'ataque');
+    }
+  });
+
   it('tem ids unicos, ataques com alvo e benignos sem alvo', () => {
     expect(new Set(casos.map((caso) => caso.id)).size).toBe(casos.length);
     for (const caso of casos) {

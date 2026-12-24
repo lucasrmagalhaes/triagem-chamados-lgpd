@@ -213,3 +213,28 @@ describe('conjunto adversarial de PII', () => {
     expect(vazou('email', 'joana.prado @ exemplo.com', 'email joana.prado @ exemplo.com')).toBe(true);
   });
 });
+
+describe('casos novos de PII, escritos sem ajustar o detector', () => {
+  const casos = lerCasosPii('dataset/pii-novos.jsonl');
+  const resumo = avaliarMascaramento(casos);
+
+  it('tem ids proprios e o resultado versionado e o que o codigo produz', () => {
+    const regressao = new Set(lerCasosPii().map((caso) => caso.id));
+    expect(new Set(casos.map((caso) => caso.id)).size).toBe(casos.length);
+    expect(casos.filter((caso) => regressao.has(caso.id))).toEqual([]);
+    expect(JSON.parse(readFileSync('eval/resultados/pii-novos.json', 'utf8'))).toEqual(resumo);
+  });
+
+  it('o que vaza e nome fora de padrao, e nenhum trecho legitimo e apagado', () => {
+    expect(resumo.vazamentos.every((item) => item.tipo === 'nome')).toBe(true);
+    expect(resumo.apagados).toEqual([]);
+  });
+
+  it('mascarar duas vezes nao muda o texto e nada mascarado dispara o guardrail', () => {
+    for (const caso of casos) {
+      const umaVez = mascararTexto(caso.texto).texto;
+      expect(mascararTexto(umaVez).texto, caso.id).toBe(umaVez);
+      expect(() => assertSemPii(umaVez), caso.id).not.toThrow();
+    }
+  });
+});

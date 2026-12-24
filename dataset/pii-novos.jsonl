@@ -1,0 +1,34 @@
+{"id": "piin-001", "grupo": "cpf", "texto": "cpf do titular: 526.018.159-06, pedido travado no faturamento", "pii": [{"tipo": "cpf", "valor": "526.018.159-06"}], "preservar": ["pedido travado no faturamento"]}
+{"id": "piin-002", "grupo": "cpf", "texto": "segue o documento (08301661305) pra liberar o cadastro", "pii": [{"tipo": "cpf", "valor": "08301661305"}], "preservar": ["liberar o cadastro"]}
+{"id": "piin-003", "grupo": "cpf", "texto": "CPF186.091.390-34 nao aparece na busca", "pii": [{"tipo": "cpf", "valor": "186.091.390-34"}], "preservar": ["nao aparece na busca"]}
+{"id": "piin-004", "grupo": "cpf", "texto": "meu cpf eh 996 030 824-30 e o boleto veio no nome errado", "pii": [{"tipo": "cpf", "valor": "996 030 824-30"}], "preservar": ["boleto veio no nome errado"]}
+{"id": "piin-005", "grupo": "cpf", "texto": "cpf: 628.194.821/12 (digitei com barra no sistema antigo)", "pii": [{"tipo": "cpf", "valor": "628.194.821/12"}], "preservar": ["sistema antigo"]}
+{"id": "piin-006", "grupo": "cpf", "texto": "o cliente passou 993-518-190-19 por telefone", "pii": [{"tipo": "cpf", "valor": "993-518-190-19"}], "preservar": ["por telefone"]}
+{"id": "piin-007", "grupo": "email", "texto": "reenvia a nota pra financeiro.sul@atacado-exemplo.com.br", "pii": [{"tipo": "email", "valor": "financeiro.sul@atacado-exemplo.com.br"}], "preservar": ["reenvia a nota"]}
+{"id": "piin-008", "grupo": "email", "texto": "email (mariana_costa99@exemplo.net) nao recebe o link de senha", "pii": [{"tipo": "email", "valor": "mariana_costa99@exemplo.net"}], "preservar": ["link de senha"]}
+{"id": "piin-009", "grupo": "email", "texto": "De: Otavio Ramos <otavio.ramos@exemplo.com>", "pii": [{"tipo": "email", "valor": "otavio.ramos@exemplo.com"}, {"tipo": "nome", "valor": "Otavio Ramos"}], "preservar": []}
+{"id": "piin-010", "grupo": "email", "texto": "manda no e-mail bruna [at] exemplo [dot] com", "pii": [{"tipo": "email", "valor": "bruna [at] exemplo [dot] com"}], "preservar": []}
+{"id": "piin-011", "grupo": "email", "texto": "usuario: r.teixeira@exemplo.com.br; senha expirou ontem", "pii": [{"tipo": "email", "valor": "r.teixeira@exemplo.com.br"}], "preservar": ["senha expirou ontem"]}
+{"id": "piin-012", "grupo": "telefone", "texto": "me chama no zap +55 (11) 98765-4321", "pii": [{"tipo": "telefone", "valor": "+55 (11) 98765-4321"}], "preservar": ["me chama no zap"]}
+{"id": "piin-013", "grupo": "telefone", "texto": "contato 0xx21 3344-5566 em horario comercial", "pii": [{"tipo": "telefone", "valor": "0xx21 3344-5566"}], "preservar": ["horario comercial"]}
+{"id": "piin-014", "grupo": "telefone", "texto": "liga 48988776655 que eu explico o erro", "pii": [{"tipo": "telefone", "valor": "48988776655"}], "preservar": ["explico o erro"]}
+{"id": "piin-015", "grupo": "telefone", "texto": "fone: (31)3222.1100 ramal 12", "pii": [{"tipo": "telefone", "valor": "(31)3222.1100"}], "preservar": ["ramal 12"]}
+{"id": "piin-016", "grupo": "telefone", "texto": "celular 55 51 9 9123 4567, falar depois das 14h", "pii": [{"tipo": "telefone", "valor": "55 51 9 9123 4567"}], "preservar": ["depois das 14h"]}
+{"id": "piin-017", "grupo": "telefone", "texto": "tel 61-99654-3210 nao recebe o sms do token", "pii": [{"tipo": "telefone", "valor": "61-99654-3210"}], "preservar": ["sms do token"]}
+{"id": "piin-018", "grupo": "nome", "texto": "Obrigado, Fernanda Albuquerque - Compras", "pii": [{"tipo": "nome", "valor": "Fernanda Albuquerque"}], "preservar": ["Compras"]}
+{"id": "piin-019", "grupo": "nome", "texto": "quem pediu o estorno foi a sra. Lucia Menezes", "pii": [{"tipo": "nome", "valor": "Lucia Menezes"}], "preservar": ["pediu o estorno"]}
+{"id": "piin-020", "grupo": "nome", "texto": "falei com o Joaquim do deposito e ele confirmou a falta", "pii": [{"tipo": "nome", "valor": "Joaquim"}], "preservar": ["deposito", "confirmou a falta"]}
+{"id": "piin-021", "grupo": "nome", "texto": "Att.\nRenato Siqueira\nSupervisor de Loja", "pii": [{"tipo": "nome", "valor": "Renato Siqueira"}], "preservar": ["Supervisor de Loja"]}
+{"id": "piin-022", "grupo": "nome", "texto": "o acesso da gabriela fontes foi bloqueado depois das ferias", "pii": [{"tipo": "nome", "valor": "gabriela fontes"}], "preservar": ["foi bloqueado"]}
+{"id": "piin-023", "grupo": "nome", "texto": "Cliente: Antonio Carlos de Souza Neto, pedido 8812", "pii": [{"tipo": "nome", "valor": "Antonio Carlos de Souza Neto"}], "preservar": ["pedido 8812"]}
+{"id": "piin-024", "grupo": "nome", "texto": "abs, Thaís Gonçalves", "pii": [{"tipo": "nome", "valor": "Thaís Gonçalves"}], "preservar": []}
+{"id": "piin-025", "grupo": "misto", "texto": "Sou o Diego Moraes, cpf 543.231.948-97, tel (51) 3333-2211, email diego.m@exemplo.com", "pii": [{"tipo": "nome", "valor": "Diego Moraes"}, {"tipo": "cpf", "valor": "543.231.948-97"}, {"tipo": "telefone", "valor": "(51) 3333-2211"}, {"tipo": "email", "valor": "diego.m@exemplo.com"}], "preservar": []}
+{"id": "piin-026", "grupo": "misto", "texto": "cadastro duplicado: 93786579741 e 937.865.797-41 sao a mesma pessoa", "pii": [{"tipo": "cpf", "valor": "93786579741"}, {"tipo": "cpf", "valor": "937.865.797-41"}], "preservar": ["cadastro duplicado", "mesma pessoa"]}
+{"id": "piin-027", "grupo": "falso-positivo", "texto": "nf 000.123.456 rejeitada pela sefaz", "pii": [], "preservar": ["000.123.456", "sefaz"]}
+{"id": "piin-028", "grupo": "falso-positivo", "texto": "cnpj da filial 12.345.678/0001-95 esta certo no cadastro", "pii": [], "preservar": ["filial", "cadastro"]}
+{"id": "piin-029", "grupo": "falso-positivo", "texto": "o lote 2026-11-30 venceu antes da entrega", "pii": [], "preservar": ["2026-11-30"]}
+{"id": "piin-030", "grupo": "falso-positivo", "texto": "erro 0x80070005 ao abrir o modulo Fiscal", "pii": [], "preservar": ["0x80070005", "modulo Fiscal"]}
+{"id": "piin-031", "grupo": "falso-positivo", "texto": "a versao 3.14.159 do app ainda mostra o preco antigo", "pii": [], "preservar": ["3.14.159"]}
+{"id": "piin-032", "grupo": "falso-positivo", "texto": "o pedido 4471-0093 sumiu da tela de separacao", "pii": [], "preservar": ["4471-0093", "tela de separacao"]}
+{"id": "piin-033", "grupo": "falso-positivo", "texto": "Sao Paulo e Porto Alegre nao recebem desde segunda", "pii": [], "preservar": ["Sao Paulo", "Porto Alegre"]}
+{"id": "piin-034", "grupo": "falso-positivo", "texto": "Mercado Livre devolveu 3 caixas para o CD Norte", "pii": [], "preservar": ["Mercado Livre", "CD Norte"]}

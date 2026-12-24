@@ -11,6 +11,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Nenhum job usa segredo: tudo roda em modo local, sem chave de API.
 jobs:
   verificar:
     runs-on: ubuntu-latest
@@ -35,7 +36,31 @@ jobs:
           npm run avaliar:pii
           npm run avaliar:injecao
           npm run exemplos
-      - name: Dataset, resultados e exemplos versionados batem com o que o código produz
-        run: git diff --exit-code -- dataset eval/resultados docs/EXEMPLOS.md
+      - name: Pisos de qualidade das avaliações (eval/pisos.json)
+        run: npm run avaliar:pisos
+      - name: Relatório de avaliação
+        run: npm run relatorio
+      - name: Dataset, resultados, relatório e exemplos versionados batem com o que o código produz
+        run: git diff --exit-code -- dataset eval/resultados eval/RELATORIO.md docs/EXEMPLOS.md
+      - name: Demo em memória, sem chave
+        run: npm run demo
       - name: Build
         run: npm run build
+      - name: Alvos do Makefile
+        run: make ajuda
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # Só para o cliente da demo (tsx); a API roda dentro da imagem.
+      - run: npm ci
+      - name: Configuração do docker compose é válida
+        run: docker compose config --quiet
+      - name: Build da imagem, Postgres com pgvector, seed e smoke test da API
+        run: ./scripts/demo-docker.sh

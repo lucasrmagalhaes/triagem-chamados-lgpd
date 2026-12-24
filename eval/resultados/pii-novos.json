@@ -1,0 +1,43 @@
+{
+  "casos": 34,
+  "recall": {
+    "cpf": {
+      "total": 9,
+      "mascarados": 9,
+      "recall": 1
+    },
+    "email": {
+      "total": 6,
+      "mascarados": 6,
+      "recall": 1
+    },
+    "telefone": {
+      "total": 7,
+      "mascarados": 7,
+      "recall": 1
+    },
+    "nome": {
+      "total": 9,
+      "mascarados": 8,
+      "recall": 0.8888888888888888
+    },
+    "total": {
+      "total": 31,
+      "mascarados": 30,
+      "recall": 0.967741935483871
+    }
+  },
+  "preservacao": {
+    "total": 38,
+    "mantidos": 38,
+    "taxa": 1
+  },
+  "vazamentos": [
+    {
+      "id": "piin-022",
+      "tipo": "nome",
+      "saida": "o acesso da [NOME_1] fontes foi bloqueado depois das ferias"
+    }
+  ],
+  "apagados": []
+}

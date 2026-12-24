@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: triagem
       POSTGRES_DB: triagem
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${PORTA_POSTGRES:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -15,10 +15,21 @@ services:
       timeout: 5s
       retries: 10
 
+  # Aplica a migracao e grava os exemplos mascarados antes da API subir. Sem chave: embedding local.
+  seed:
+    build: .
+    command: ["node", "dist/cli/seed.js"]
+    environment:
+      DATABASE_URL: postgres://triagem:triagem@postgres:5432/triagem
+      USAR_EMBEDDING_GATEWAY: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build: .
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${PORTA_API:-3000}:3000"
     environment:
       DATABASE_URL: postgres://triagem:triagem@postgres:5432/triagem
       LIMIAR_CONFIANCA: "0.72"
@@ -35,6 +46,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      seed:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
