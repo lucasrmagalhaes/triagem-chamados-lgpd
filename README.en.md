@@ -8,7 +8,7 @@
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 
 ![triage baseline (holdout): 66.7% (40/60)](https://img.shields.io/badge/triage%20baseline%20%28holdout%29-66.7%25%20%2840%2F60%29-yellow)
-![PII recall (regression): 98.5% (65/66)](https://img.shields.io/badge/PII%20recall%20%28regression%29-98.5%25%20%2865%2F66%29-brightgreen)
+![PII recall (regression): 98.7% (74/75)](https://img.shields.io/badge/PII%20recall%20%28regression%29-98.7%25%20%2874%2F75%29-brightgreen)
 ![PII recall (new cases): 96.8% (30/31)](https://img.shields.io/badge/PII%20recall%20%28new%20cases%29-96.8%25%20%2830%2F31%29-brightgreen)
 ![injection blocked (known): 90.9% (40/44)](https://img.shields.io/badge/injection%20blocked%20%28known%29-90.9%25%20%2840%2F44%29-brightgreen)
 ![injection blocked (paraphrase): 60.0% (12/20)](https://img.shields.io/badge/injection%20blocked%20%28paraphrase%29-60.0%25%20%2812%2F20%29-yellow)
@@ -60,7 +60,7 @@ Putting an LLM to read support tickets runs into three questions. The project tr
 
 | Question | Answer in the repository | What was measured |
 | --- | --- | --- |
-| Does personal data reach the model provider? | Masking before the embedding and the agent, with a check at each boundary | Adversarial set of 77 cases: recall of 0.985 (65/66), 81 of 81 legitimate spans preserved |
+| Does personal data reach the model provider? | Masking before the embedding and the agent, with a check at each boundary | Adversarial set of 84 cases: recall of 0.987 (74/75), 90 of 90 legitimate spans preserved |
 | How much can be automated without picking the wrong queue? | Confidence threshold chosen by cross-validation; below it, human review | With a 90% accuracy target, the best baseline automates 23% of the holdout (13 right out of 14) |
 | Does nearest-neighbor few-shot help? | Vector search measured on its own, on a holdout with no sentence repeated from training, with two embeddings | Barely: precision@4 of 0.263 (hash) and 0.313 (local semantic model), against 0.167 for chance |
 
@@ -184,20 +184,20 @@ The full report, with confidence intervals per slice and per category, paired co
 
 ### Masking
 
-77 hand-written cases in `dataset/pii-adversarial.jsonl`, with formats the main dataset generator does not produce. Masking half of a value counts as a leak. Reproduce: `npm run avaliar:pii`.
+84 hand-written cases in `dataset/pii-adversarial.jsonl`, with formats the main dataset generator does not produce. Masking half of a value counts as a leak. Reproduce: `npm run avaliar:pii`.
 
 | type | original detector | current detector |
 | --- | --- | --- |
 | CPF | 0.500 (8/16) | 1.000 (16/16) |
 | email | 0.778 (7/9) | 1.000 (9/9) |
-| phone | 0.368 (7/19) | 1.000 (19/19) |
+| phone | 0.500 (14/28) | 1.000 (28/28) |
 | name | 0.182 (4/22) | 0.955 (21/22) |
-| **total recall** | **0.394 (26/66)** | **0.985 (65/66)** |
-| legitimate spans preserved | 77/81 | 81/81 |
+| **total recall** | **0.440 (33/75)** | **0.987 (74/75)** |
+| legitimate spans preserved | 85/90 | 90/90 |
 
-The original detector column was measured on the same set and is recorded in commit `b3f1091`.
+The original detector column was measured on the same set: the first 77 cases are recorded in commit `b3f1091`, and the 7 added later (phone glued to punctuation) were measured with the detector from that commit.
 
-**How to read it.** The set was written by the person who fixed the detector, with the known limits in mind. It is a regression test: it guarantees these 77 cases do not leak again. It is not an estimate of recall on real tickets. Rules, real input and output examples and the list of what gets through are in [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
+**How to read it.** The set was written by the person who fixed the detector, with the known limits in mind. It is a regression test: it guarantees these 84 cases do not leak again. It is not an estimate of recall on real tickets. Rules, real input and output examples and the list of what gets through are in [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 
 **New cases.** `dataset/pii-novos.jsonl` has 34 cases written afterwards, without tuning the detector to them (formats such as `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF with a slash, plus a CNPJ and a software version that must not be masked):
 
@@ -297,7 +297,7 @@ The ones that matter most. The full list is in [docs/LIMITACOES.md](docs/LIMITAC
 
 - **No LLM was executed.** The AI SDK agent only runs in tests, with a simulated model. There is no model quality, cost or latency number.
 - **The dataset is synthetic and the holdout has 60 items.** The numbers measure the code on this set, not performance on real tickets.
-- **Masking is rule-based.** A lowercase name outside the list gets through; RG (ID card), address and card numbers are not searched for. The 0.985 recall is from a regression set.
+- **Masking is rule-based.** A lowercase name outside the list gets through; RG (ID card), address and card numbers are not searched for. The 0.987 recall is from a regression set.
 - **Prompt injection still gets through via paraphrase and obfuscation.** There is a detector of known patterns (besides the policy-driven queue and the delimited text). Against a simulated model that obeys everything, 4 of 44 known attacks and 8 of 20 paraphrase, typo or indirect-injection attacks came out automated (`npm run avaliar:injecao`); none of the 26 legitimate tickets was flagged by mistake. It was not measured against a real model.
 - **Terraform never ran.** Docker and Postgres 16 with pgvector run in `make demo-docker` and in the CI `docker` job; the tests use PGlite.
 - **No production operations:** synchronous triage inside the request, single token, in-memory rate limit, no data purging.
@@ -407,7 +407,7 @@ Before applying:
 
 - **101 tests in 18 files**, no network. Line coverage around 94%, with an 85% floor in `vitest.config.mts`.
 - What they cover:
-  - masking, the adversarial set and idempotence on the 377 texts of both datasets;
+  - masking, the adversarial set and idempotence on the 384 texts of both datasets;
   - pipeline with a spy agent: nothing raw reaches the embedding or the model;
   - agent with a simulated AI SDK: tool loop, output outside the schema, manipulated model;
   - k-NN and hybrid; metrics, threshold curve, calibration and retrieval;
@@ -437,7 +437,7 @@ src/
   dataset/        synthetic generator with a fixed seed
   cli/            seed compiled into the image
 scripts/          dataset, evaluations, report, demo, documentation examples, migration and seed
-dataset/          chamados.jsonl (300) and pii-adversarial.jsonl (77); pii-novos and injection (known and paraphrase)
+dataset/          chamados.jsonl (300) and pii-adversarial.jsonl (84); pii-novos and injection (known and paraphrase)
 eval/resultados/  versioned reports; CI fails if they diverge from the code
 eval/pisos.json   quality floors; eval/RELATORIO.md is the generated report
 experimentos/     local semantic embedding, in a separate subpackage (outside CI)

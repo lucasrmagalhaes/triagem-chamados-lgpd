@@ -146,10 +146,10 @@ export function cpfValido(digitos: string): boolean {
 
 export function detectarPii(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  coletar(texto, /[a-zA-Z0-9._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
+  coletar(texto, /[a-zA-Z0-9À-ÖØ-öø-ÿ._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
   coletar(
     texto,
-    /[a-zA-Z0-9._%+-]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
+    /[a-zA-Z0-9À-ÖØ-öø-ÿ._%+-]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
     'email',
     achados,
   );
@@ -231,11 +231,24 @@ function cpfs(texto: string): OcorrenciaPii[] {
  * Telefone com DDD valido: celular (9 digitos) ou fixo (8 digitos comecando de 2 a 5), com ou sem +55.
  * Escrito so com digitos, entra apenas o celular: dez digitos corridos costumam ser codigo de pedido.
  * Sem DDD, entra o celular com separador ("98888-7777") e o numero de 8 digitos depois de um rotulo.
+ *
+ * Pontuacao em volta so tira o numero do jogo quando esta colada a um digito do outro lado:
+ * "1.234,56", "10/12/2026" e "2026/51998765432" ficam no texto, e "tel.51998765432" ou
+ * "wa.me/5551998765432" sao mascarados. A excecao e a lista ("A/B", "A,B"): ali o que esta do
+ * outro lado do separador e outro telefone, e os dois entram.
  */
+const NUCLEO_COM_DDD = String.raw`(?:\+?55[ .-]?)?\(?0?\d{2}\)?[ .-]?(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}`;
+const SEPARADOR_DE_LISTA = String.raw` ?[/,;] ?`;
+const ANTES_DO_TELEFONE = String.raw`(?:(?<!\d)(?<!\d[.,/-])|(?<=${NUCLEO_COM_DDD}${SEPARADOR_DE_LISTA}))`;
+const DEPOIS_DO_TELEFONE = String.raw`(?!\d)(?:(?!/\d)|(?=${SEPARADOR_DE_LISTA}${NUCLEO_COM_DDD}(?!\d)))`;
+const TELEFONE_COM_DDD = new RegExp(
+  String.raw`${ANTES_DO_TELEFONE}(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}${DEPOIS_DO_TELEFONE}`,
+  'g',
+);
+
 function telefones(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  const comDdd = /(?<![\d.,/-])(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}(?![\d/])/g;
-  for (const match of texto.matchAll(comDdd)) {
+  for (const match of texto.matchAll(TELEFONE_COM_DDD)) {
     const valor = match[0];
     const inicio = match.index ?? 0;
     if (!DDDS.has(match[2])) continue;
@@ -245,7 +258,8 @@ function telefones(texto: string): OcorrenciaPii[] {
     achados.push({ inicio, fim: inicio + valor.length, tipo: 'telefone', valor });
   }
   coletar(texto, /(?<![\d.,/-])9[ .-]?\d{4}[ .-]\d{4}(?![\d/])/g, 'telefone', achados);
-  for (const match of texto.matchAll(/(?<![\d.,/-])[2-5]\d{3}[ .-]\d{4}(?![\d/])/g)) {
+  // Depois de um rotulo ("tel.3333-4444", "cel.98888-7777") o numero sem DDD entra mesmo colado a pontuacao.
+  for (const match of texto.matchAll(/(?<!\d)(?<!\d[.,/-])(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]\d{4}(?![\d/])/g)) {
     const inicio = match.index ?? 0;
     if (!ROTULO_TELEFONE.test(texto.slice(Math.max(0, inicio - 24), inicio))) continue;
     achados.push({ inicio, fim: inicio + match[0].length, tipo: 'telefone', valor: match[0] });

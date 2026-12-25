@@ -30,7 +30,7 @@ Detalhe e exemplos reais em [MASCARAMENTO.md](MASCARAMENTO.md#limites).
 - RG, endereço, data de nascimento, cartão e chave Pix aleatória não são procurados.
 - Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF.
 - O guardrail usa o mesmo detector: barra caminho de código que esqueça de mascarar, não formato desconhecido.
-- O recall de 0,985 é de um conjunto de regressão de 77 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31).
+- O recall de 0,987 é de um conjunto de regressão de 84 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31).
 - Sem `HASH_SEGREDO`, o `hashOriginal` é um SHA-256 puro e permite testar CPFs candidatos por força bruta.
 - Mascarar não é anonimizar: o contexto ainda pode identificar a pessoa.
 

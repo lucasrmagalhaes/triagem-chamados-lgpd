@@ -5,7 +5,7 @@ import { TIPOS_PII } from '../src/mascaramento/mascaramento';
 
 /**
  * Dois conjuntos, dois arquivos:
- * - pii.json: o conjunto de regressao (77 casos), escrito por quem corrigiu o detector;
+ * - pii.json: o conjunto de regressao (84 casos), escrito por quem corrigiu o detector;
  * - pii-novos.json: casos escritos depois, sem ajustar o detector a eles. E o numero mais honesto dos dois.
  */
 const destino = path.join(process.cwd(), 'eval/resultados');
