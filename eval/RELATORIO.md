@@ -25,7 +25,7 @@ Declarados em [eval/pisos.json](pisos.json) e conferidos por `npm run avaliar:pi
 | `triagem.heuristico.cobertura` | Fração do holdout automatizada no limiar calibrado | 0,233 | >= 0,20 | ok |
 | `triagem.hibrido.categoria` | Acurácia de categoria do hibrido-local no holdout | 0,517 | >= 0,50 | ok |
 | `recuperacao.precisao-em-4` | Precisão@4 da busca de vizinhos no holdout (acaso: 0,167) | 0,263 | >= 0,25 | ok |
-| `pii.regressao.recall` | Recall do mascaramento no conjunto de regressão | 0,985 | >= 0,98 | ok |
+| `pii.regressao.recall` | Recall do mascaramento no conjunto de regressão | 0,987 | >= 0,98 | ok |
 | `pii.regressao.preservacao` | Trechos legítimos preservados no conjunto de regressão | 1,000 | >= 1,00 | ok |
 | `pii.novos.recall` | Recall do mascaramento nos casos novos, escritos sem ajustar o detector | 0,968 | >= 0,95 | ok |
 | `pii.novos.preservacao` | Trechos legítimos preservados nos casos novos | 1,000 | >= 1,00 | ok |
@@ -128,19 +128,19 @@ Erros com confiança no limiar calibrado (0,70) ou acima. São os que chegariam 
 
 ## Mascaramento de PII
 
-Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 77 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
+Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 84 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
 
 | tipo | recall (regressão) | IC 95% | recall (novos) | IC 95% |
 | --- | --- | --- | --- | --- |
 | cpf | 1,000 (16/16) | 0,806 a 1,000 | 1,000 (9/9) | 0,701 a 1,000 |
 | email | 1,000 (9/9) | 0,701 a 1,000 | 1,000 (6/6) | 0,610 a 1,000 |
-| telefone | 1,000 (19/19) | 0,832 a 1,000 | 1,000 (7/7) | 0,646 a 1,000 |
+| telefone | 1,000 (28/28) | 0,879 a 1,000 | 1,000 (7/7) | 0,646 a 1,000 |
 | nome | 0,955 (21/22) | 0,782 a 0,992 | 0,889 (8/9) | 0,565 a 0,980 |
-| **total** | 0,985 (65/66) | 0,919 a 0,997 | 0,968 (30/31) | 0,838 a 0,994 |
+| **total** | 0,987 (74/75) | 0,928 a 0,998 | 0,968 (30/31) | 0,838 a 0,994 |
 
 | conjunto | trechos legítimos preservados | IC 95% |
 | --- | --- | --- |
-| regressão | 1,000 (81/81) | 0,955 a 1,000 |
+| regressão | 1,000 (90/90) | 0,959 a 1,000 |
 | novos | 1,000 (38/38) | 0,908 a 1,000 |
 
 ### O que vazou

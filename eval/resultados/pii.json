@@ -1,5 +1,5 @@
 {
-  "casos": 77,
+  "casos": 84,
   "recall": {
     "cpf": {
       "total": 16,
@@ -12,8 +12,8 @@
       "recall": 1
     },
     "telefone": {
-      "total": 19,
-      "mascarados": 19,
+      "total": 28,
+      "mascarados": 28,
       "recall": 1
     },
     "nome": {
@@ -22,14 +22,14 @@
       "recall": 0.9545454545454546
     },
     "total": {
-      "total": 66,
-      "mascarados": 65,
-      "recall": 0.9848484848484849
+      "total": 75,
+      "mascarados": 74,
+      "recall": 0.9866666666666667
     }
   },
   "preservacao": {
-    "total": 81,
-    "mantidos": 81,
+    "total": 90,
+    "mantidos": 90,
     "taxa": 1
   },
   "vazamentos": [
