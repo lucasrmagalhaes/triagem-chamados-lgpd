@@ -156,6 +156,31 @@ describe('mascaramento de dados pessoais', () => {
     }
   });
 
+  it('mascara os dois numeros colados por hifen ou ponto, e o guardrail aceita a saida', () => {
+    const casos = [
+      ['fones 51998765432-51988887777 pra retorno', 'fones [TELEFONE_1]-[TELEFONE_2] pra retorno'],
+      ['contato 52998224725-51998765432 obrigado', 'contato [CPF_1]-[TELEFONE_1] obrigado'],
+      ['liga (51) 3333-4444.51998765432 hoje', 'liga [TELEFONE_1].[TELEFONE_2] hoje'],
+    ];
+    for (const [entrada, saida] of casos) {
+      const { texto } = mascararTexto(entrada);
+      expect(texto).toBe(saida);
+      expect(() => assertSemPii(texto)).not.toThrow();
+      expect(mascararTexto(texto).texto).toBe(texto);
+    }
+  });
+
+  it('mascara a lista em que so o primeiro numero tem DDD, e o numero com ramal', () => {
+    expect(mascararTexto('tel (51) 99876-5432/98888-7777').texto).toBe('tel [TELEFONE_1]/[TELEFONE_2]');
+    expect(mascararTexto('ligar 51 99876-5432/98888-7777').texto).toBe('ligar [TELEFONE_1]/[TELEFONE_2]');
+    expect(mascararTexto('fone (51) 3333-4444/4445').texto).toBe('fone [TELEFONE_1]/4445');
+    expect(detectarPii('nota 11 3456-7890/2026 sem xml')).toEqual([]);
+  });
+
+  it('nome de uma letra so nao quebra a repeticao da busca', () => {
+    expect(mascararTexto('me chamo J e o portal caiu').texto).toBe('me chamo [NOME_1] e o portal caiu');
+  });
+
   it('pontuacao colada a outro numero continua nao sendo telefone', () => {
     for (const texto of [
       'protocolo 2026/51998765432 em aberto',

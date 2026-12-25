@@ -122,7 +122,7 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 108 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 111 testes, incluindo Postgres com pgvector via PGlite
 npm run demo          # sobe a API em memória e classifica três chamados de exemplo
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
 npm run avaliar:pii   # mascaramento nos conjuntos de regressão e de casos novos
@@ -401,7 +401,7 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **108 testes em 19 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
+- **111 testes em 19 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
 - O que eles cobrem:
   - mascaramento, conjunto adversarial e idempotência nos 384 textos dos dois conjuntos;
   - pipeline com agente espião: nada cru chega ao embedding nem ao modelo;

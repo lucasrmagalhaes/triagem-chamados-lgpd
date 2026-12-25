@@ -144,7 +144,30 @@ export function cpfValido(digitos: string): boolean {
   return digito(9) === nums[9] && digito(10) === nums[10];
 }
 
+/**
+ * Repete a busca com o que ja foi achado coberto, ate nao sobrar nada. Em "51998765432-51988887777" o segundo
+ * numero so aparece depois que o primeiro sai do lado dele. Com uma passada so, ele apareceria no guardrail,
+ * que recusaria o chamado.
+ */
 export function detectarPii(texto: string): OcorrenciaPii[] {
+  const achados: OcorrenciaPii[] = [];
+  let restante = texto;
+  for (;;) {
+    const novos = detectarUmaVez(restante);
+    if (novos.length === 0) return achados.sort((a, b) => a.inicio - b.inicio);
+    achados.push(...novos);
+    for (const { inicio, fim } of novos) {
+      restante = restante.slice(0, inicio) + cobertura(fim - inicio) + restante.slice(fim);
+    }
+  }
+}
+
+/** Ocupa o lugar do achado, no mesmo tamanho, com colchetes nas pontas como o marcador que vai para o texto. */
+function cobertura(tamanho: number): string {
+  return tamanho < 2 ? ']' : `[${'_'.repeat(tamanho - 2)}]`;
+}
+
+function detectarUmaVez(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   coletar(texto, /[a-zA-Z0-9À-ÖØ-öø-ÿ._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
   coletar(
@@ -235,14 +258,18 @@ function cpfs(texto: string): OcorrenciaPii[] {
  * Pontuacao em volta so tira o numero do jogo quando esta colada a um digito do outro lado:
  * "1.234,56", "10/12/2026" e "2026/51998765432" ficam no texto, e "tel.51998765432" ou
  * "wa.me/5551998765432" sao mascarados. A excecao e a lista ("A/B", "A,B"): ali o que esta do
- * outro lado do separador e outro telefone, e os dois entram.
+ * outro lado do separador e outro telefone, e os dois entram, mesmo quando so o primeiro tem DDD.
  */
 const NUCLEO_COM_DDD = String.raw`(?:\+?55[ .-]?)?\(?0?\d{2}\)?[ .-]?(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}`;
 const SEPARADOR_DE_LISTA = String.raw` ?[/,;] ?`;
+/** Numero sem DDD depois da barra: "51 99876-5432/98888-7777". */
+const LISTA_SEM_DDD = /^\/(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]\d{4}(?!\d|[./-]\d)/;
+/** Ramal depois da barra: "(51) 3333-4444/4445". So vale com o DDD entre parenteses: "11 3456-7890/2026" e nota. */
+const RAMAL = /^\/\d{1,4}(?!\d|[./-]\d)/;
 const ANTES_DO_TELEFONE = String.raw`(?:(?<!\d)(?<!\d[.,/-])|(?<=${NUCLEO_COM_DDD}${SEPARADOR_DE_LISTA}))`;
-const DEPOIS_DO_TELEFONE = String.raw`(?!\d)(?:(?!/\d)|(?=${SEPARADOR_DE_LISTA}${NUCLEO_COM_DDD}(?!\d)))`;
+const LISTA_COM_DDD = new RegExp(String.raw`^${SEPARADOR_DE_LISTA}${NUCLEO_COM_DDD}(?!\d)`);
 const TELEFONE_COM_DDD = new RegExp(
-  String.raw`${ANTES_DO_TELEFONE}(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}${DEPOIS_DO_TELEFONE}`,
+  String.raw`${ANTES_DO_TELEFONE}(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}(?!\d)`,
   'g',
 );
 
@@ -255,13 +282,19 @@ function telefones(texto: string): OcorrenciaPii[] {
     const celular = match[3].startsWith('9') && match[3].replace(/\D/g, '').length === 5;
     const soDigitos = /^\d+$/.test(valor);
     if (soDigitos && !celular) continue;
+    const depois = texto.slice(inicio + valor.length, inicio + valor.length + 30);
+    const lista = LISTA_COM_DDD.test(depois) || LISTA_SEM_DDD.test(depois);
+    const ramal = valor.includes('(') && RAMAL.test(depois);
+    if (/^\/\d/.test(depois) && !lista && !ramal) continue;
     achados.push({ inicio, fim: inicio + valor.length, tipo: 'telefone', valor });
   }
   coletar(texto, /(?<![\d.,/-])9[ .-]?\d{4}[ .-]\d{4}(?![\d/])/g, 'telefone', achados);
-  // Depois de um rotulo ("tel.3333-4444", "cel.98888-7777") o numero sem DDD entra mesmo colado a pontuacao.
+  // Depois de um rotulo ("tel.3333-4444", "cel.98888-7777") ou de outro numero ja coberto, na mesma lista,
+  // o numero sem DDD entra mesmo colado a pontuacao.
   for (const match of texto.matchAll(/(?<!\d)(?<!\d[.,/-])(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]\d{4}(?![\d/])/g)) {
     const inicio = match.index ?? 0;
-    if (!ROTULO_TELEFONE.test(texto.slice(Math.max(0, inicio - 24), inicio))) continue;
+    const antes = texto.slice(Math.max(0, inicio - 24), inicio);
+    if (!ROTULO_TELEFONE.test(antes) && !/\] ?[/,;] ?$/.test(antes)) continue;
     achados.push({ inicio, fim: inicio + match[0].length, tipo: 'telefone', valor: match[0] });
   }
   return achados;
