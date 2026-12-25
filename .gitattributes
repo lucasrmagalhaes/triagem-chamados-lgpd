@@ -1,0 +1,5 @@
+# Fim de linha LF no repositorio e na copia de trabalho, em qualquer sistema.
+# Sem isto, um clone no Windows com core.autocrlf=true traz CRLF: o Biome acusa
+# erro de formato em todos os arquivos e o teste que compara eval/RELATORIO.md
+# com o texto gerado falha.
+* text=auto eol=lf
