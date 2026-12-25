@@ -1,5 +1,5 @@
 {
-  "casos": 77,
+  "casos": 84,
   "recall": {
     "cpf": {
       "total": 16,
@@ -12,9 +12,9 @@
       "recall": 1
     },
     "telefone": {
-      "total": 19,
-      "mascarados": 19,
-      "recall": 1
+      "total": 28,
+      "mascarados": 21,
+      "recall": 0.75
     },
     "nome": {
       "total": 22,
@@ -22,14 +22,14 @@
       "recall": 0.9545454545454546
     },
     "total": {
-      "total": 66,
-      "mascarados": 65,
-      "recall": 0.9848484848484849
+      "total": 75,
+      "mascarados": 67,
+      "recall": 0.8933333333333333
     }
   },
   "preservacao": {
-    "total": 81,
-    "mantidos": 81,
+    "total": 90,
+    "mantidos": 90,
     "taxa": 1
   },
   "vazamentos": [
@@ -37,6 +37,41 @@
       "id": "pii-051",
       "tipo": "nome",
       "saida": "quem abriu foi o estagiario novo, o kevin"
+    },
+    {
+      "id": "pii-078",
+      "tipo": "telefone",
+      "saida": "fones (51) 99876-5432/([TELEFONE_1], ligar depois das 14h"
+    },
+    {
+      "id": "pii-079",
+      "tipo": "telefone",
+      "saida": "contatos do financeiro: [TELEFONE_1],51988887777"
+    },
+    {
+      "id": "pii-080",
+      "tipo": "telefone",
+      "saida": "retornar no tel.51998765432 ou no cel.98888-7777"
+    },
+    {
+      "id": "pii-080",
+      "tipo": "telefone",
+      "saida": "retornar no tel.51998765432 ou no cel.98888-7777"
+    },
+    {
+      "id": "pii-081",
+      "tipo": "telefone",
+      "saida": "me chama no wa.me/5551998765432 que respondo na hora"
+    },
+    {
+      "id": "pii-082",
+      "tipo": "telefone",
+      "saida": "telefones 51998765432/51988887777 do plantao"
+    },
+    {
+      "id": "pii-082",
+      "tipo": "telefone",
+      "saida": "telefones 51998765432/51988887777 do plantao"
     }
   ],
   "apagados": []

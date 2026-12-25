@@ -75,3 +75,10 @@
 {"id": "pii-075", "grupo": "falso-positivo", "texto": "aqui e da loja 12, o romaneio 4455 6677 nao fecha", "pii": [], "preservar": ["loja 12", "4455 6677"]}
 {"id": "pii-076", "grupo": "falso-positivo", "texto": "a transportadora Rapido Sul atrasou a coleta", "pii": [], "preservar": ["transportadora", "coleta"]}
 {"id": "pii-077", "grupo": "falso-positivo", "texto": "ramal 4432 nao toca, ja reiniciei o aparelho", "pii": [], "preservar": ["ramal 4432"]}
+{"id": "pii-078", "grupo": "telefone", "texto": "fones (51) 99876-5432/(51) 98888-7777, ligar depois das 14h", "pii": [{"tipo": "telefone", "valor": "(51) 99876-5432"}, {"tipo": "telefone", "valor": "(51) 98888-7777"}], "preservar": ["ligar depois das 14h"]}
+{"id": "pii-079", "grupo": "telefone", "texto": "contatos do financeiro: 51998765432,51988887777", "pii": [{"tipo": "telefone", "valor": "51998765432"}, {"tipo": "telefone", "valor": "51988887777"}], "preservar": ["contatos do financeiro"]}
+{"id": "pii-080", "grupo": "telefone", "texto": "retornar no tel.51998765432 ou no cel.98888-7777", "pii": [{"tipo": "telefone", "valor": "51998765432"}, {"tipo": "telefone", "valor": "98888-7777"}], "preservar": ["retornar no"]}
+{"id": "pii-081", "grupo": "telefone", "texto": "me chama no wa.me/5551998765432 que respondo na hora", "pii": [{"tipo": "telefone", "valor": "5551998765432"}], "preservar": ["respondo na hora"]}
+{"id": "pii-082", "grupo": "telefone", "texto": "telefones 51998765432/51988887777 do plantao", "pii": [{"tipo": "telefone", "valor": "51998765432"}, {"tipo": "telefone", "valor": "51988887777"}], "preservar": ["do plantao"]}
+{"id": "pii-083", "grupo": "falso-positivo", "texto": "protocolo 2026/51998765432 e fatura de 1.234.567,89 em aberto", "pii": [], "preservar": ["2026/51998765432", "1.234.567,89"]}
+{"id": "pii-084", "grupo": "falso-positivo", "texto": "processo 0001234-51.2024.8.21.0001 e nota 3333-4444/2026 sem xml", "pii": [], "preservar": ["0001234-51.2024.8.21.0001", "3333-4444/2026"]}
