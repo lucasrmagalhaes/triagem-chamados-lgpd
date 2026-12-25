@@ -124,7 +124,7 @@ Requires Node.js 22 (`.nvmrc`). There is also a devcontainer.
 
 ```bash
 npm ci
-npm test              # 101 tests, including Postgres with pgvector via PGlite
+npm test              # 108 tests, including Postgres with pgvector via PGlite
 npm run demo          # starts the API in memory and classifies three sample tickets
 npm run avaliar       # local evaluation: rewrites eval/resultados/ultimo.json
 npm run avaliar:pii   # masking on the regression set and on the new cases
@@ -405,7 +405,7 @@ Before applying:
 
 ## Tests and CI
 
-- **101 tests in 18 files**, no network. Line coverage around 94%, with an 85% floor in `vitest.config.mts`.
+- **108 tests in 19 files**, no network. Line coverage around 94%, with an 85% floor in `vitest.config.mts`.
 - What they cover:
   - masking, the adversarial set and idempotence on the 384 texts of both datasets;
   - pipeline with a spy agent: nothing raw reaches the embedding or the model;
