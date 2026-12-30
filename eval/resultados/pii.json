@@ -3,8 +3,8 @@
   "recall": {
     "cpf": {
       "total": 17,
-      "mascarados": 16,
-      "recall": 0.9411764705882353
+      "mascarados": 17,
+      "recall": 1
     },
     "email": {
       "total": 11,
@@ -23,8 +23,8 @@
     },
     "total": {
       "total": 84,
-      "mascarados": 82,
-      "recall": 0.9761904761904762
+      "mascarados": 83,
+      "recall": 0.9880952380952381
     }
   },
   "preservacao": {
@@ -37,11 +37,6 @@
       "id": "pii-051",
       "tipo": "nome",
       "saida": "quem abriu foi o estagiario novo, o kevin"
-    },
-    {
-      "id": "pii-089",
-      "tipo": "cpf",
-      "saida": "cadastro 123 456 789 [EMAIL_1] nao abre"
     }
   ],
   "apagados": []

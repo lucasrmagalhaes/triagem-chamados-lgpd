@@ -206,6 +206,44 @@ describe('mascaramento de dados pessoais', () => {
     }
   });
 
+  it('mascara por inteiro o numero colado ao email, com e sem acento', () => {
+    const numeros = [
+      '123 456 789 09',
+      '123.456.789-09',
+      '12345678909',
+      '529 982 247/25',
+      '(51) 99876-5432',
+      '51998765432',
+    ];
+    for (const numero of numeros) {
+      for (const separador of ['-', '.', '/', '_', '']) {
+        for (const email of ['joão@exemplo.com', 'joao@exemplo.com', 'joao arroba exemplo ponto com']) {
+          const texto = `cadastro ${numero}${separador}${email} nao abre`;
+          const saida = mascararTexto(texto).texto;
+          expect(saida.replace(/\[[A-Z]+_\d+\]/g, ''), texto).toMatch(/^cadastro [-./_]?\/? nao abre$/);
+          expect(mascararTexto(saida).texto, texto).toBe(saida);
+          expect(() => assertSemPii(saida), texto).not.toThrow();
+        }
+      }
+    }
+    expect(mascararTexto('123 456 789 09-joão@exemplo.com').texto).toBe('[CPF_1]-[EMAIL_1]');
+    expect(mascararTexto('(51) 99876-5432-joao@exemplo.com').texto).toBe('[TELEFONE_1]-[EMAIL_1]');
+  });
+
+  it('email colado a outro email ou a nome nao deixa parte de nenhum no texto', () => {
+    for (const [texto, esperado] of [
+      ['ana@exemplo.comjoao@exemplo.com', '[EMAIL_1]'],
+      ['ana@exemplo.com.joão@exemplo.com', '[EMAIL_1]'],
+      ['ana@exemplo.com-jose arroba exemplo ponto com', '[EMAIL_1]'],
+      ['ana@exemplo.com.Thiago Lima', '[EMAIL_1] [NOME_1]'],
+      ['ana@exemplo.com.Thiago Lima jose arroba exemplo ponto com', '[EMAIL_1] [NOME_1] [EMAIL_2]'],
+      ['Contato joao@exemplo.com', 'Contato [EMAIL_1]'],
+      ['ana@exemplo.com,joao@exemplo.com', '[EMAIL_1],[EMAIL_2]'],
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(esperado);
+    }
+  });
+
   it('dados repetidos ate o limite da API nao travam a busca', () => {
     // Uma passada inteira por telefone levava mais de 4 segundos. Hoje sao poucos milissegundos: o limite tem
     // folga para maquina lenta e ainda reprova a volta do problema.
@@ -217,6 +255,7 @@ describe('mascaramento de dados pessoais', () => {
       'ana@exemplo.com-',
       'ana@exemplo.com_',
       '529.982.247-25-',
+      '123 456 789 09-joão@exemplo.com ',
       '51998765432-ana@exemplo.com/529.982.247-25.',
       '3333-4444 / ',
       'a',

@@ -161,11 +161,12 @@ export function detectarPii(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   let restante = texto;
   for (;;) {
+    const numeros = resolverSobreposicao([...cpfs(restante), ...telefones(restante)]);
+    const enderecos = emails(restante).map((email) => separarDoNumero(email, numeros));
     const novos = resolverSobreposicao([
-      ...emails(restante),
-      ...cpfs(restante),
-      ...telefones(restante),
-      ...nomes(restante),
+      ...enderecos,
+      ...numeros,
+      ...nomes(restante).map((nome) => recortarNome(nome, enderecos)),
     ]);
     if (novos.length === 0) return achados.sort((a, b) => a.inicio - b.inicio);
     achados.push(...novos);
@@ -184,9 +185,10 @@ function cobrir(texto: string, { inicio, fim }: { inicio: number; fim: number })
 const PARTE_LOCAL = 'a-zA-Z0-9À-ÖØ-öø-ÿ._%+-';
 // O olhar para tras faz a busca comecar so no inicio de cada trecho. Sem ele, um texto longo sem espaco e
 // relido a partir de cada letra.
-const EMAIL = new RegExp(`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+ ?@ ?[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}`, 'g');
+// O grupo se repete por causa de dois emails sem separador: "ana@exemplo.comjoao@exemplo.com" sai inteiro.
+const EMAIL = new RegExp(String.raw`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+(?: ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})+`, 'g');
 const EMAIL_POR_EXTENSO = new RegExp(
-  String.raw`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+`,
+  String.raw`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+(?:(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+)+`,
   'gi',
 );
 
@@ -194,7 +196,7 @@ function emails(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   let restante = texto;
   for (;;) {
-    const novos = resolverSobreposicao([
+    const novos = juntarEncostados(restante, [
       ...coletarCobrindo(restante, EMAIL, 'email'),
       ...coletarCobrindo(restante, EMAIL_POR_EXTENSO, 'email'),
     ]);
@@ -202,6 +204,56 @@ function emails(texto: string): OcorrenciaPii[] {
     achados.push(...novos);
     for (const item of novos) restante = cobrir(restante, item);
   }
+}
+
+/**
+ * Em "123 456 789 09-joao@exemplo.com" a parte local do email comeca no meio do CPF. Como o email tem prioridade,
+ * ele levaria so o "09" e o resto do CPF ficaria no texto. O numero fica inteiro e o email comeca depois dele.
+ */
+function separarDoNumero(email: OcorrenciaPii, numeros: OcorrenciaPii[]): OcorrenciaPii {
+  const numero = numeros.find((item) => item.inicio < email.inicio && email.inicio < item.fim && item.fim < email.fim);
+  if (!numero) return email;
+  const resto = email.valor.slice(numero.fim - email.inicio);
+  const valor = resto.replace(/^[._%+-]+(?=[^\s@])/, '');
+  return { ...email, inicio: email.fim - valor.length, valor };
+}
+
+/**
+ * Em "ana@exemplo.com.Thiago Lima" o dominio vai ate "Thiago". O email fica com essa parte, e "Lima" continua
+ * sendo nome. Do lado esquerdo, so o que ja e nome conhecido fica: em "Contato joao@exemplo.com" nao ha nome.
+ */
+function recortarNome(nome: OcorrenciaPii, emails: OcorrenciaPii[]): OcorrenciaPii {
+  const antes = emails.find((email) => email.inicio <= nome.inicio && nome.inicio < email.fim && email.fim < nome.fim);
+  if (antes) {
+    const valor = nome.valor.slice(antes.fim - nome.inicio).trimStart();
+    return recortarNome({ ...nome, inicio: nome.fim - valor.length, valor }, emails);
+  }
+  const depois = emails.find((email) => nome.inicio < email.inicio && email.inicio < nome.fim);
+  if (!depois) return nome;
+  const valor = nome.valor.slice(0, depois.inicio - nome.inicio).trimEnd();
+  const conhecido = valor.split(/\s+/).every((palavra) => {
+    const norm = normalizarPalavra(palavra);
+    return NOMES_NORM.has(norm) || SOBRENOMES_AMBIGUOS.has(norm);
+  });
+  return conhecido ? { ...nome, fim: nome.inicio + valor.length, valor } : nome;
+}
+
+/**
+ * Emails que se encostam ou se cruzam viram um so. Em "ana@exemplo.com-jose arroba exemplo ponto com" as duas
+ * escritas disputam o "com-jose", e escolher uma deixaria parte da outra no texto.
+ */
+function juntarEncostados(texto: string, emails: OcorrenciaPii[]): OcorrenciaPii[] {
+  const juntos: OcorrenciaPii[] = [];
+  for (const email of [...emails].sort((a, b) => a.inicio - b.inicio)) {
+    const ultimo = juntos[juntos.length - 1];
+    if (ultimo && email.inicio <= ultimo.fim) {
+      ultimo.fim = Math.max(ultimo.fim, email.fim);
+      ultimo.valor = texto.slice(ultimo.inicio, ultimo.fim);
+    } else {
+      juntos.push({ ...email });
+    }
+  }
+  return juntos;
 }
 
 /** Cobre cada achado antes de procurar o proximo, que pode comecar colado nele. */
