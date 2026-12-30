@@ -138,6 +138,162 @@ describe('mascaramento de dados pessoais', () => {
     }
   });
 
+  it('mascara telefone colado a ponto, barra ou virgula e em lista sem espaco', () => {
+    for (const texto of [
+      'retornar no tel.51998765432',
+      'me chama no wa.me/5551998765432',
+      'fones (51) 99876-5432/(51) 98888-7777',
+      'telefones 51998765432/51988887777',
+      'contatos: 51998765432,51988887777;51977776666',
+      'ligar no cel.98888-7777',
+      'recado no tel.3333-4444',
+      'fixo (51) 3333-4444/RS',
+    ]) {
+      const resultado = mascararTexto(texto);
+      expect(resultado.tipos, texto).toEqual(['telefone']);
+      expect(resultado.texto, texto).not.toMatch(/\d{4}/);
+      expect(() => assertSemPii(resultado.texto), texto).not.toThrow();
+    }
+  });
+
+  it('mascara os dois numeros colados por hifen ou ponto, e o guardrail aceita a saida', () => {
+    const casos = [
+      ['fones 51998765432-51988887777 pra retorno', 'fones [TELEFONE_1]-[TELEFONE_2] pra retorno'],
+      ['contato 52998224725-51998765432 obrigado', 'contato [CPF_1]-[TELEFONE_1] obrigado'],
+      ['liga (51) 3333-4444.51998765432 hoje', 'liga [TELEFONE_1].[TELEFONE_2] hoje'],
+    ];
+    for (const [entrada, saida] of casos) {
+      const { texto } = mascararTexto(entrada);
+      expect(texto).toBe(saida);
+      expect(() => assertSemPii(texto)).not.toThrow();
+      expect(mascararTexto(texto).texto).toBe(texto);
+    }
+  });
+
+  it('mascara a lista em que so o primeiro numero tem DDD, e o numero com ramal', () => {
+    expect(mascararTexto('tel (51) 99876-5432/98888-7777').texto).toBe('tel [TELEFONE_1]/[TELEFONE_2]');
+    expect(mascararTexto('ligar 51 99876-5432/98888-7777').texto).toBe('ligar [TELEFONE_1]/[TELEFONE_2]');
+    expect(mascararTexto('fone (51) 3333-4444/4445').texto).toBe('fone [TELEFONE_1]/4445');
+    expect(detectarPii('nota 11 3456-7890/2026 sem xml')).toEqual([]);
+  });
+
+  it('mascara todos os numeros da lista com barra, com ou sem DDD', () => {
+    for (const [texto, esperado] of [
+      ['cel 99876-5432/98888-7777', 'cel [TELEFONE_1]/[TELEFONE_2]'],
+      ['tel.98888-7777/98888-6666', 'tel.[TELEFONE_1]/[TELEFONE_2]'],
+      ['tel (51) 3333-4444/3333-5555/3333-6666', 'tel [TELEFONE_1]/[TELEFONE_2]/[TELEFONE_3]'],
+      ['contatos 3333-4444/3333-5555', 'contatos [TELEFONE_1]/[TELEFONE_2]'],
+      ['51998765432/98888-7777/51988886666', '[TELEFONE_1]/[TELEFONE_2]/[TELEFONE_3]'],
+      ['cel 99876-5432/whats', 'cel [TELEFONE_1]/whats'],
+      ['recado da Ana Lima, 3333-4444', 'recado da [NOME_1], [TELEFONE_1]'],
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(esperado);
+      expect(() => assertSemPii(esperado), texto).not.toThrow();
+    }
+  });
+
+  it('barra, prefixo de codigo e colchete do usuario nao viram telefone', () => {
+    for (const texto of [
+      'romaneios 3333-4444/3333-5555 sem baixa',
+      'periodo 2025-2026/2026-2027',
+      'valor de 1.234,56/2.345,67',
+      'codigo sku-91234-5678/91234-5679',
+      'tela /pedidos/11987654321 trava',
+      'ticket INC-11987654321 e OS.11987654321',
+      'item [LOTE],3333-4444 duplicado',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('mascara por inteiro o numero colado ao email, com e sem acento', () => {
+    const numeros = [
+      '123 456 789 09',
+      '123.456.789-09',
+      '12345678909',
+      '529 982 247/25',
+      '(51) 99876-5432',
+      '51998765432',
+    ];
+    for (const numero of numeros) {
+      for (const separador of ['-', '.', '/', '_', '']) {
+        for (const email of ['joão@exemplo.com', 'joao@exemplo.com', 'joao arroba exemplo ponto com']) {
+          const texto = `cadastro ${numero}${separador}${email} nao abre`;
+          const saida = mascararTexto(texto).texto;
+          expect(saida.replace(/\[[A-Z]+_\d+\]/g, ''), texto).toMatch(/^cadastro [-./_]?\/? nao abre$/);
+          expect(mascararTexto(saida).texto, texto).toBe(saida);
+          expect(() => assertSemPii(saida), texto).not.toThrow();
+        }
+      }
+    }
+    expect(mascararTexto('123 456 789 09-joão@exemplo.com').texto).toBe('[CPF_1]-[EMAIL_1]');
+    expect(mascararTexto('(51) 99876-5432-joao@exemplo.com').texto).toBe('[TELEFONE_1]-[EMAIL_1]');
+  });
+
+  it('email colado a outro email ou a nome nao deixa parte de nenhum no texto', () => {
+    for (const [texto, esperado] of [
+      ['ana@exemplo.comjoao@exemplo.com', '[EMAIL_1]'],
+      ['ana@exemplo.com.joão@exemplo.com', '[EMAIL_1]'],
+      ['ana@exemplo.com-jose arroba exemplo ponto com', '[EMAIL_1]'],
+      ['ana@exemplo.com.Thiago Lima', '[EMAIL_1] [NOME_1]'],
+      ['ana@exemplo.com.Thiago Lima jose arroba exemplo ponto com', '[EMAIL_1] [NOME_1] [EMAIL_2]'],
+      ['Contato joao@exemplo.com', 'Contato [EMAIL_1]'],
+      ['ana@exemplo.com,joao@exemplo.com', '[EMAIL_1],[EMAIL_2]'],
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(esperado);
+    }
+  });
+
+  it('dados repetidos ate o limite da API nao travam a busca', () => {
+    // Uma passada inteira por telefone levava mais de 4 segundos. Hoje sao poucos milissegundos: o limite tem
+    // folga para maquina lenta e ainda reprova a volta do problema.
+    for (const parte of [
+      '51998765432-',
+      '51998765432.',
+      '51998765432/',
+      '51998765432-51988887777.(51) 3333-4444/98888-7777,',
+      'ana@exemplo.com-',
+      'ana@exemplo.com_',
+      '529.982.247-25-',
+      '123 456 789 09-joão@exemplo.com ',
+      '51998765432-ana@exemplo.com/529.982.247-25.',
+      '3333-4444 / ',
+      'a',
+    ]) {
+      const texto = parte.repeat(Math.floor(4000 / parte.length));
+      const inicio = performance.now();
+      const saida = mascararTexto(texto).texto;
+      expect(performance.now() - inicio, parte).toBeLessThan(500);
+      if (parte !== '3333-4444 / ') expect(saida, parte).not.toMatch(/\d{4}|@/);
+    }
+  });
+
+  it('nome de uma letra so nao quebra a repeticao da busca', () => {
+    expect(mascararTexto('me chamo J e o portal caiu').texto).toBe('me chamo [NOME_1] e o portal caiu');
+  });
+
+  it('pontuacao colada a outro numero continua nao sendo telefone', () => {
+    for (const texto of [
+      'protocolo 2026/51998765432 em aberto',
+      'fatura de 1.234.567,89 em aberto',
+      'processo 0001234-51.2024.8.21.0001 sem andamento',
+      'nota 3333-4444/2026 sem xml',
+      'lote 3.51998765432 parado',
+      'codigo sku-91234-5678 sem estoque',
+      'versao 2.51.99876-5432 do app',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('mascara por inteiro o email com acento antes do arroba', () => {
+    for (const texto of ['meu email e joão.silva@exemplo.com', 'escreve para conceição@exemplo.com.br']) {
+      const resultado = mascararTexto(texto);
+      expect(resultado.tipos, texto).toEqual(['email']);
+      expect(resultado.texto, texto).toMatch(/ \[EMAIL_1\]$/);
+    }
+  });
+
   it('mascara email com espaco em volta do arroba ou escrito por extenso', () => {
     expect(mascararTexto('email joana.prado @ exemplo.com').texto).toBe('email [EMAIL_1]');
     expect(mascararTexto('meu email e joana.prado arroba exemplo.com').texto).toBe('meu email e [EMAIL_1]');
