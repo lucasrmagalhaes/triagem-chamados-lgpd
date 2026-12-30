@@ -191,7 +191,7 @@ O relatório completo, com intervalo de confiança por fatia e por categoria, co
 | **recall total** | **0,429 (36/84)** | **0,988 (83/84)** |
 | trechos legítimos preservados | 93/100 | 100/100 |
 
-A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 7 acrescentados depois (telefone colado a pontuação) foram medidos com o detector daquele commit.
+A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 13 acrescentados depois (telefone colado a pontuação e número colado a email, entre eles) foram medidos com o detector daquele commit.
 
 **Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 90 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 

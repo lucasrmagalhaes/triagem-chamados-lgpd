@@ -195,7 +195,7 @@ The full report, with confidence intervals per slice and per category, paired co
 | **total recall** | **0.429 (36/84)** | **0.988 (83/84)** |
 | legitimate spans preserved | 93/100 | 100/100 |
 
-The original detector column was measured on the same set: the first 77 cases are recorded in commit `b3f1091`, and the 7 added later (phone glued to punctuation) were measured with the detector from that commit.
+The original detector column was measured on the same set: the first 77 cases are recorded in commit `b3f1091`, and the 13 added later (phone glued to punctuation and number glued to email, among them) were measured with the detector from that commit.
 
 **How to read it.** The set was written by the person who fixed the detector, with the known limits in mind. It is a regression test: it guarantees these 90 cases do not leak again. It is not an estimate of recall on real tickets. Rules, real input and output examples and the list of what gets through are in [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 
@@ -407,7 +407,7 @@ Before applying:
 
 - **116 tests in 19 files**, no network. Line coverage around 94%, with an 85% floor in `vitest.config.mts`.
 - What they cover:
-  - masking, the adversarial set and idempotence on the 384 texts of both datasets;
+  - masking, the adversarial set and idempotence on the 390 texts of both datasets;
   - pipeline with a spy agent: nothing raw reaches the embedding or the model;
   - agent with a simulated AI SDK: tool loop, output outside the schema, manipulated model;
   - k-NN and hybrid; metrics, threshold curve, calibration and retrieval;
