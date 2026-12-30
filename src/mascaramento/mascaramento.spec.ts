@@ -177,6 +177,58 @@ describe('mascaramento de dados pessoais', () => {
     expect(detectarPii('nota 11 3456-7890/2026 sem xml')).toEqual([]);
   });
 
+  it('mascara todos os numeros da lista com barra, com ou sem DDD', () => {
+    for (const [texto, esperado] of [
+      ['cel 99876-5432/98888-7777', 'cel [TELEFONE_1]/[TELEFONE_2]'],
+      ['tel.98888-7777/98888-6666', 'tel.[TELEFONE_1]/[TELEFONE_2]'],
+      ['tel (51) 3333-4444/3333-5555/3333-6666', 'tel [TELEFONE_1]/[TELEFONE_2]/[TELEFONE_3]'],
+      ['contatos 3333-4444/3333-5555', 'contatos [TELEFONE_1]/[TELEFONE_2]'],
+      ['51998765432/98888-7777/51988886666', '[TELEFONE_1]/[TELEFONE_2]/[TELEFONE_3]'],
+      ['cel 99876-5432/whats', 'cel [TELEFONE_1]/whats'],
+      ['recado da Ana Lima, 3333-4444', 'recado da [NOME_1], [TELEFONE_1]'],
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(esperado);
+      expect(() => assertSemPii(esperado), texto).not.toThrow();
+    }
+  });
+
+  it('barra, prefixo de codigo e colchete do usuario nao viram telefone', () => {
+    for (const texto of [
+      'romaneios 3333-4444/3333-5555 sem baixa',
+      'periodo 2025-2026/2026-2027',
+      'valor de 1.234,56/2.345,67',
+      'codigo sku-91234-5678/91234-5679',
+      'tela /pedidos/11987654321 trava',
+      'ticket INC-11987654321 e OS.11987654321',
+      'item [LOTE],3333-4444 duplicado',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('dados repetidos ate o limite da API nao travam a busca', () => {
+    // Uma passada inteira por telefone levava mais de 4 segundos. Hoje sao poucos milissegundos: o limite tem
+    // folga para maquina lenta e ainda reprova a volta do problema.
+    for (const parte of [
+      '51998765432-',
+      '51998765432.',
+      '51998765432/',
+      '51998765432-51988887777.(51) 3333-4444/98888-7777,',
+      'ana@exemplo.com-',
+      'ana@exemplo.com_',
+      '529.982.247-25-',
+      '51998765432-ana@exemplo.com/529.982.247-25.',
+      '3333-4444 / ',
+      'a',
+    ]) {
+      const texto = parte.repeat(Math.floor(4000 / parte.length));
+      const inicio = performance.now();
+      const saida = mascararTexto(texto).texto;
+      expect(performance.now() - inicio, parte).toBeLessThan(500);
+      if (parte !== '3333-4444 / ') expect(saida, parte).not.toMatch(/\d{4}|@/);
+    }
+  });
+
   it('nome de uma letra so nao quebra a repeticao da busca', () => {
     expect(mascararTexto('me chamo J e o portal caiu').texto).toBe('me chamo [NOME_1] e o portal caiu');
   });

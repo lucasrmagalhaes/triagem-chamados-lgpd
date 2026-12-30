@@ -129,7 +129,11 @@ const ULTIMA_DO_GATILHO = new Set([
 ]);
 
 const ROTULO_CPF = /(?:cpf|c\.p\.f\.?|documento)[^\d\n]{0,12}$/i;
-const ROTULO_TELEFONE = /(?:tel|telefone|fone|fixo|whats|whatsapp|zap|cel|celular|contato)\b[^\d\n]{0,10}$/i;
+const ROTULO_TELEFONE =
+  /(?:tels?|telefones?|fones?|fixos?|whats|whatsapp|zap|cel|celular|celulares|contatos?)\b[^\d\n]{0,10}$/i;
+/** Prefixo de codigo colado ao numero: "PED-11987654321", "/pedidos/11987654321". So vale para digitos corridos. */
+const PREFIXO_DE_CODIGO =
+  /(?:^|[^a-zà-ÿ])(?:pedidos?|ped|chamados?|tickets?|inc|req|os|nfe?|notas?|faturas?|boletos?|protocolos?|prot|lotes?|sku|itens|item|serie|série|codigo|código|cod|cód|rastreio|ref|id)[./-]$/i;
 
 export function cpfValido(digitos: string): boolean {
   if (!/^\d{11}$/.test(digitos)) return false;
@@ -145,41 +149,71 @@ export function cpfValido(digitos: string): boolean {
 }
 
 /**
- * Repete a busca com o que ja foi achado coberto, ate nao sobrar nada. Em "51998765432-51988887777" o segundo
- * numero so aparece depois que o primeiro sai do lado dele. Com uma passada so, ele apareceria no guardrail,
- * que recusaria o chamado.
+ * Repete a busca com o que ja foi achado coberto, ate nao sobrar nada. Em "Ana Lima, 3333-4444" o numero so
+ * conta como telefone depois que o nome vira marcador. Com uma passada so, ele apareceria no guardrail, que
+ * recusaria o chamado.
+ *
+ * Dados do mesmo tipo em sequencia ("51998765432-51988887777-...") saem todos na mesma passada, porque emails e
+ * telefones cobrem o que acharam antes de seguir. Se cada um pedisse uma passada, o tempo cresceria com o
+ * quadrado da quantidade.
  */
 export function detectarPii(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   let restante = texto;
   for (;;) {
-    const novos = detectarUmaVez(restante);
+    const novos = resolverSobreposicao([
+      ...emails(restante),
+      ...cpfs(restante),
+      ...telefones(restante),
+      ...nomes(restante),
+    ]);
     if (novos.length === 0) return achados.sort((a, b) => a.inicio - b.inicio);
     achados.push(...novos);
-    for (const { inicio, fim } of novos) {
-      restante = restante.slice(0, inicio) + cobertura(fim - inicio) + restante.slice(fim);
-    }
+    for (const item of novos) restante = cobrir(restante, item);
   }
 }
 
-/** Ocupa o lugar do achado, no mesmo tamanho, com colchetes nas pontas como o marcador que vai para o texto. */
-function cobertura(tamanho: number): string {
-  return tamanho < 2 ? ']' : `[${'_'.repeat(tamanho - 2)}]`;
+/** Caractere de uso privado do Unicode: nao e letra, digito nem pontuacao, e ninguem digita em um chamado. */
+const COBERTURA = '\uE000';
+
+/** Ocupa o lugar do achado, no mesmo tamanho, para as posicoes continuarem valendo. */
+function cobrir(texto: string, { inicio, fim }: { inicio: number; fim: number }): string {
+  return texto.slice(0, inicio) + COBERTURA.repeat(fim - inicio) + texto.slice(fim);
 }
 
-function detectarUmaVez(texto: string): OcorrenciaPii[] {
+const PARTE_LOCAL = 'a-zA-Z0-9À-ÖØ-öø-ÿ._%+-';
+// O olhar para tras faz a busca comecar so no inicio de cada trecho. Sem ele, um texto longo sem espaco e
+// relido a partir de cada letra.
+const EMAIL = new RegExp(`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+ ?@ ?[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}`, 'g');
+const EMAIL_POR_EXTENSO = new RegExp(
+  String.raw`(?<![${PARTE_LOCAL}])[${PARTE_LOCAL}]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+`,
+  'gi',
+);
+
+function emails(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  coletar(texto, /[a-zA-Z0-9À-ÖØ-öø-ÿ._%+-]+ ?@ ?[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, 'email', achados);
-  coletar(
-    texto,
-    /[a-zA-Z0-9À-ÖØ-öø-ÿ._%+-]+(?:\s+arroba\s+|\s*[([]\s*(?:arroba|at)\s*[)\]]\s*)[a-zA-Z0-9-]+(?:\s*(?:\.|\bponto\b)\s*[a-zA-Z]{2,})+/gi,
-    'email',
-    achados,
-  );
-  achados.push(...cpfs(texto));
-  achados.push(...telefones(texto));
-  achados.push(...nomes(texto));
-  return resolverSobreposicao(achados);
+  let restante = texto;
+  for (;;) {
+    const novos = resolverSobreposicao([
+      ...coletarCobrindo(restante, EMAIL, 'email'),
+      ...coletarCobrindo(restante, EMAIL_POR_EXTENSO, 'email'),
+    ]);
+    if (novos.length === 0) return achados;
+    achados.push(...novos);
+    for (const item of novos) restante = cobrir(restante, item);
+  }
+}
+
+/** Cobre cada achado antes de procurar o proximo, que pode comecar colado nele. */
+function coletarCobrindo(texto: string, regex: RegExp, tipo: TipoPii): OcorrenciaPii[] {
+  const achados: OcorrenciaPii[] = [];
+  let restante = texto;
+  for (let match = casar(regex, restante, 0); match; match = casar(regex, restante, regex.lastIndex)) {
+    const item = { inicio: match.index, fim: regex.lastIndex, tipo, valor: match[0] };
+    achados.push(item);
+    restante = cobrir(restante, item);
+  }
+  return achados;
 }
 
 export function mascararTexto(texto: string): ResultadoMascara {
@@ -258,46 +292,117 @@ function cpfs(texto: string): OcorrenciaPii[] {
  * Pontuacao em volta so tira o numero do jogo quando esta colada a um digito do outro lado:
  * "1.234,56", "10/12/2026" e "2026/51998765432" ficam no texto, e "tel.51998765432" ou
  * "wa.me/5551998765432" sao mascarados. A excecao e a lista ("A/B", "A,B"): ali o que esta do
- * outro lado do separador e outro telefone, e os dois entram, mesmo quando so o primeiro tem DDD.
+ * outro lado do separador e outro telefone, e todos entram, mesmo quando so o primeiro tem DDD.
  */
-const NUCLEO_COM_DDD = String.raw`(?:\+?55[ .-]?)?\(?0?\d{2}\)?[ .-]?(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}`;
-const SEPARADOR_DE_LISTA = String.raw` ?[/,;] ?`;
-/** Numero sem DDD depois da barra: "51 99876-5432/98888-7777". */
-const LISTA_SEM_DDD = /^\/(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]\d{4}(?!\d|[./-]\d)/;
+const ASSINANTE = String.raw`(?:9[ .-]?\d{4}|[2-5]\d{3})`;
+const COM_DDD = String.raw`(?:\+?55[ .-]?)?\(?0?\d{2}\)?[ .-]?${ASSINANTE}[ .-]?\d{4}`;
+const SEM_DDD = String.raw`${ASSINANTE}[ .-]\d{4}`;
+const SEPARADOR_DE_LISTA = ' ?[/,;] ?';
+const NAO_COLADO_A_DIGITO = String.raw`(?<!\d)(?<!\d[.,/-])`;
+/** Separa o DDD e a primeira metade do numero que COM_DDD achou. */
+const PARTES_COM_DDD = /^(?:\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}$/;
 /** Ramal depois da barra: "(51) 3333-4444/4445". So vale com o DDD entre parenteses: "11 3456-7890/2026" e nota. */
 const RAMAL = /^\/\d{1,4}(?!\d|[./-]\d)/;
-const ANTES_DO_TELEFONE = String.raw`(?:(?<!\d)(?<!\d[.,/-])|(?<=${NUCLEO_COM_DDD}${SEPARADOR_DE_LISTA}))`;
-const LISTA_COM_DDD = new RegExp(String.raw`^${SEPARADOR_DE_LISTA}${NUCLEO_COM_DDD}(?!\d)`);
-const TELEFONE_COM_DDD = new RegExp(
-  String.raw`${ANTES_DO_TELEFONE}(\+?55[ .-]?)?\(?0?(\d{2})\)?[ .-]?(9[ .-]?\d{4}|[2-5]\d{3})[ .-]?\d{4}(?!\d)`,
-  'g',
+const LISTA_COM_DDD = new RegExp(String.raw`^${SEPARADOR_DE_LISTA}${COM_DDD}(?!\d)`);
+/** Marcador ja aplicado, ou o que esta busca ja cobriu, e um separador: o numero seguinte continua a lista. */
+const DEPOIS_DE_MARCADOR = new RegExp(
+  String.raw`(?:${COBERTURA}|\[(?:${Object.values(ROTULO).join('|')})_\d+\])${SEPARADOR_DE_LISTA}$`,
 );
 
+// As buscas com "y" sao testadas so na posicao em que um numero comeca.
+const INICIO_DE_NUMERO = /(?<!\d)[\d(+]/g;
+const ANTES_DO_TELEFONE = `(?:${NAO_COLADO_A_DIGITO}|(?<=${COM_DDD}${SEPARADOR_DE_LISTA}))`;
+const TELEFONE_COM_DDD = new RegExp(String.raw`${ANTES_DO_TELEFONE}${COM_DDD}(?!\d)`, 'y');
+const TELEFONE_SEM_DDD = new RegExp(String.raw`${NAO_COLADO_A_DIGITO}${SEM_DDD}(?!\d|\/\d)`, 'y');
+const INICIO_DE_LISTA = new RegExp(String.raw`${ANTES_DO_TELEFONE}(?=[\d(+])`, 'y');
+const ITEM_DE_LISTA = new RegExp(String.raw`(?:${COM_DDD}|${SEM_DDD})(?!\d)`, 'y');
+
+type Trecho = { inicio: number; fim: number };
+
+function casar(regex: RegExp, texto: string, posicao: number): RegExpExecArray | null {
+  regex.lastIndex = posicao;
+  return regex.exec(texto);
+}
+
+/** Le o texto uma vez, da esquerda para a direita, e cobre cada telefone antes de olhar o proximo. */
 function telefones(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
-  for (const match of texto.matchAll(TELEFONE_COM_DDD)) {
-    const valor = match[0];
-    const inicio = match.index ?? 0;
-    if (!DDDS.has(match[2])) continue;
-    const celular = match[3].startsWith('9') && match[3].replace(/\D/g, '').length === 5;
-    const soDigitos = /^\d+$/.test(valor);
-    if (soDigitos && !celular) continue;
-    const depois = texto.slice(inicio + valor.length, inicio + valor.length + 30);
-    const lista = LISTA_COM_DDD.test(depois) || LISTA_SEM_DDD.test(depois);
-    const ramal = valor.includes('(') && RAMAL.test(depois);
-    if (/^\/\d/.test(depois) && !lista && !ramal) continue;
-    achados.push({ inicio, fim: inicio + valor.length, tipo: 'telefone', valor });
+  let restante = texto;
+  let posicao = 0;
+  for (;;) {
+    const numero = casar(INICIO_DE_NUMERO, restante, posicao);
+    if (!numero) return achados;
+    posicao = numero.index + 1;
+    for (const trecho of telefonesNaPosicao(restante, numero.index)) {
+      achados.push({ ...trecho, tipo: 'telefone', valor: texto.slice(trecho.inicio, trecho.fim) });
+      restante = cobrir(restante, trecho);
+      posicao = trecho.fim;
+    }
   }
-  coletar(texto, /(?<![\d.,/-])9[ .-]?\d{4}[ .-]\d{4}(?![\d/])/g, 'telefone', achados);
-  // Depois de um rotulo ("tel.3333-4444", "cel.98888-7777") ou de outro numero ja coberto, na mesma lista,
-  // o numero sem DDD entra mesmo colado a pontuacao.
-  for (const match of texto.matchAll(/(?<!\d)(?<!\d[.,/-])(?:9[ .-]?\d{4}|[2-5]\d{3})[ .-]\d{4}(?![\d/])/g)) {
-    const inicio = match.index ?? 0;
-    const antes = texto.slice(Math.max(0, inicio - 24), inicio);
-    if (!ROTULO_TELEFONE.test(antes) && !/\] ?[/,;] ?$/.test(antes)) continue;
-    achados.push({ inicio, fim: inicio + match[0].length, tipo: 'telefone', valor: match[0] });
+}
+
+function telefonesNaPosicao(texto: string, inicio: number): Trecho[] {
+  const lista = listaComBarra(texto, inicio);
+  if (lista.length > 0) return lista;
+  const comDdd = casar(TELEFONE_COM_DDD, texto, inicio)?.[0];
+  if (comDdd !== undefined && aceitaComDdd(comDdd, texto, inicio)) return [{ inicio, fim: inicio + comDdd.length }];
+  const semDdd = casar(TELEFONE_SEM_DDD, texto, inicio)?.[0];
+  if (semDdd !== undefined && aceitaSemDdd(semDdd, texto, inicio)) return [{ inicio, fim: inicio + semDdd.length }];
+  return [];
+}
+
+function aceitaComDdd(valor: string, texto: string, inicio: number): boolean {
+  if (!temDddValido(valor)) return false;
+  if (/^\d+$/.test(valor) && PREFIXO_DE_CODIGO.test(texto.slice(Math.max(0, inicio - 24), inicio))) return false;
+  const fim = inicio + valor.length;
+  const depois = texto.slice(fim, fim + 30);
+  return !/^\/\d/.test(depois) || LISTA_COM_DDD.test(depois) || (valor.includes('(') && RAMAL.test(depois));
+}
+
+/** Escrito so com digitos, conta apenas o celular. */
+function temDddValido(valor: string): boolean {
+  const partes = PARTES_COM_DDD.exec(valor);
+  if (!partes || !DDDS.has(partes[1])) return false;
+  return !/^\d+$/.test(valor) || partes[2].length === 5;
+}
+
+/**
+ * O celular com separador entra solto. O fixo, e o numero colado a pontuacao, so depois de um rotulo
+ * ("tel.3333-4444", "cel.98888-7777") ou de outro dado ja coberto, na mesma lista.
+ */
+function aceitaSemDdd(valor: string, texto: string, inicio: number): boolean {
+  if (ehCelular(valor) && !/[.,/-]/.test(texto[inicio - 1] ?? '')) return true;
+  const antes = texto.slice(Math.max(0, inicio - 24), inicio);
+  return ROTULO_TELEFONE.test(antes) || DEPOIS_DE_MARCADOR.test(antes);
+}
+
+function ehCelular(valorSemDdd: string): boolean {
+  return valorSemDdd.replace(/\D/g, '').length === 9;
+}
+
+/**
+ * Lista com barra, em que cada numero tem um digito do outro lado da barra: "cel 99876-5432/98888-7777",
+ * "(51) 3333-4444/3333-5555/3333-6666". Precisa de dois numeros em formato de telefone e de um sinal de que
+ * sao telefones: DDD valido, rotulo antes ou celular com separador. "3333-4444/2026" nao e lista.
+ */
+function listaComBarra(texto: string, inicio: number): Trecho[] {
+  if (!casar(INICIO_DE_LISTA, texto, inicio)) return [];
+  const itens: Trecho[] = [];
+  let sinal = aceitaSemDdd('', texto, inicio);
+  let posicao = inicio;
+  for (;;) {
+    const valor = casar(ITEM_DE_LISTA, texto, posicao)?.[0];
+    if (valor === undefined) break;
+    const comDdd = PARTES_COM_DDD.test(valor);
+    if (comDdd && !temDddValido(valor)) break;
+    const fim = posicao + valor.length;
+    if (/^[.-]\d/.test(texto.slice(fim, fim + 2))) break;
+    sinal ||= comDdd || aceitaSemDdd(valor, texto, inicio);
+    itens.push({ inicio: posicao, fim });
+    if (texto[fim] !== '/') break;
+    posicao = fim + 1;
   }
-  return achados;
+  return sinal && itens.length > 1 ? itens : [];
 }
 
 const CACHE_PALAVRAS = new Map<string, string>();
