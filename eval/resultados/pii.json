@@ -1,5 +1,5 @@
 {
-  "casos": 84,
+  "casos": 88,
   "recall": {
     "cpf": {
       "total": 16,
@@ -12,9 +12,9 @@
       "recall": 1
     },
     "telefone": {
-      "total": 28,
+      "total": 33,
       "mascarados": 28,
-      "recall": 1
+      "recall": 0.8484848484848485
     },
     "nome": {
       "total": 22,
@@ -22,22 +22,63 @@
       "recall": 0.9545454545454546
     },
     "total": {
-      "total": 75,
+      "total": 80,
       "mascarados": 74,
-      "recall": 0.9866666666666667
+      "recall": 0.925
     }
   },
   "preservacao": {
-    "total": 90,
-    "mantidos": 90,
-    "taxa": 1
+    "total": 96,
+    "mantidos": 93,
+    "taxa": 0.96875
   },
   "vazamentos": [
     {
       "id": "pii-051",
       "tipo": "nome",
       "saida": "quem abriu foi o estagiario novo, o kevin"
+    },
+    {
+      "id": "pii-085",
+      "tipo": "telefone",
+      "saida": "recado da recepcao no cel 99876-5432/98888-7777"
+    },
+    {
+      "id": "pii-085",
+      "tipo": "telefone",
+      "saida": "recado da recepcao no cel 99876-5432/98888-7777"
+    },
+    {
+      "id": "pii-086",
+      "tipo": "telefone",
+      "saida": "tel (51) 3333-4444/3333-5555/3333-6666 em horario comercial"
+    },
+    {
+      "id": "pii-086",
+      "tipo": "telefone",
+      "saida": "tel (51) 3333-4444/3333-5555/3333-6666 em horario comercial"
+    },
+    {
+      "id": "pii-086",
+      "tipo": "telefone",
+      "saida": "tel (51) 3333-4444/3333-5555/3333-6666 em horario comercial"
     }
   ],
-  "apagados": []
+  "apagados": [
+    {
+      "id": "pii-087",
+      "trecho": "/pedidos/11987654321",
+      "saida": "a tela /pedidos/[TELEFONE_1] trava, aberto como INC-[TELEFONE_1]"
+    },
+    {
+      "id": "pii-087",
+      "trecho": "INC-11987654321",
+      "saida": "a tela /pedidos/[TELEFONE_1] trava, aberto como INC-[TELEFONE_1]"
+    },
+    {
+      "id": "pii-088",
+      "trecho": "[LOTE],3333-4444",
+      "saida": "romaneios 3333-4444/3333-5555 sem baixa e [LOTE],[TELEFONE_1] duplicado"
+    }
+  ]
 }
