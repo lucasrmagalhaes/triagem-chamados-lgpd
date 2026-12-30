@@ -86,3 +86,5 @@
 {"id": "pii-086", "grupo": "telefone", "texto": "tel (51) 3333-4444/3333-5555/3333-6666 em horario comercial", "pii": [{"tipo": "telefone", "valor": "(51) 3333-4444"}, {"tipo": "telefone", "valor": "3333-5555"}, {"tipo": "telefone", "valor": "3333-6666"}], "preservar": ["em horario comercial"]}
 {"id": "pii-087", "grupo": "falso-positivo", "texto": "a tela /pedidos/11987654321 trava, aberto como INC-11987654321", "pii": [], "preservar": ["/pedidos/11987654321", "INC-11987654321"]}
 {"id": "pii-088", "grupo": "falso-positivo", "texto": "romaneios 3333-4444/3333-5555 sem baixa e [LOTE],3333-4444 duplicado", "pii": [], "preservar": ["3333-4444/3333-5555", "[LOTE],3333-4444"]}
+{"id": "pii-089", "grupo": "cpf", "texto": "cadastro 123 456 789 09-joão@exemplo.com nao abre", "pii": [{"tipo": "cpf", "valor": "123 456 789 09"}, {"tipo": "email", "valor": "joão@exemplo.com"}], "preservar": ["cadastro", "nao abre"]}
+{"id": "pii-090", "grupo": "telefone", "texto": "retorno (51) 99876-5432_joao@exemplo.com ate sexta", "pii": [{"tipo": "telefone", "valor": "(51) 99876-5432"}, {"tipo": "email", "valor": "joao@exemplo.com"}], "preservar": ["retorno", "ate sexta"]}
