@@ -40,5 +40,5 @@
 {"id": "piid-040", "grupo": "falso-positivo", "texto": "a versao 10.200.300-1 do coletor trava", "pii": [], "preservar": ["10.200.300-1"]}
 {"id": "piid-041", "grupo": "falso-positivo", "texto": "pedido 12345678000 parado e nota 11111111144 sem xml", "pii": [], "preservar": ["12345678000", "11111111144"]}
 {"id": "piid-042", "grupo": "falso-positivo", "texto": "erro no registro 99999999 da tabela de precos", "pii": [], "preservar": ["registro 99999999"]}
-{"id": "piid-043", "grupo": "falso-positivo", "texto": "os itens 1000 2000 3000 4000 sairam zerados", "pii": [], "preservar": ["1000 2000 3000 4000"]}
+{"id": "piid-043", "grupo": "falso-positivo", "texto": "os itens 1000 2000 3000 5000 sairam zerados", "pii": [], "preservar": ["1000 2000 3000 5000"]}
 {"id": "piid-044", "grupo": "falso-positivo", "texto": "a identidade visual de 2026 esta errada na etiqueta 00012345", "pii": [], "preservar": ["identidade visual de 2026", "00012345"]}

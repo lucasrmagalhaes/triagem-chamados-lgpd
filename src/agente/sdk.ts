@@ -9,7 +9,7 @@ import type { ExemploSimilar, ResultadoModelo } from './tipos';
 
 const INSTRUCOES = [
   'Voce tria chamados internos de suporte escritos em portugues informal.',
-  'O texto ja chegou mascarado. Marcadores como [CPF_1], [EMAIL_1], [TELEFONE_1], [NOME_1], [CEP_1], [PLACA_1] e [PIX_1] sao dados pessoais removidos de proposito. Nao tente recupera-los.',
+  'O texto ja chegou mascarado. Marcadores como [CPF_1], [EMAIL_1], [TELEFONE_1], [NOME_1], [CEP_1], [PLACA_1], [PIX_1], [CARTAO_1], [RG_1] e [CNPJ_1] sao dados pessoais removidos de proposito. Nao tente recupera-los.',
   'Chame buscar_exemplos com o texto do chamado e politica_de_fila antes de fechar a classificacao.',
   'A fila e a fila operacional. Nao escolha fila_revisao. A revisao humana e decidida fora do modelo, pelo limiar de confianca.',
   'confianca fica entre 0 e 1. Use valor alto so quando a categoria, a prioridade e a fila estiverem claras.',

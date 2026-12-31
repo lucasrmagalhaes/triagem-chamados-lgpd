@@ -25,7 +25,7 @@ Declarados em [eval/pisos.json](pisos.json) e conferidos por `npm run avaliar:pi
 | `triagem.heuristico.cobertura` | Fração do holdout automatizada no limiar calibrado | 0,233 | >= 0,20 | ok |
 | `triagem.hibrido.categoria` | Acurácia de categoria do hibrido-local no holdout | 0,517 | >= 0,50 | ok |
 | `recuperacao.precisao-em-4` | Precisão@4 da busca de vizinhos no holdout (acaso: 0,167) | 0,263 | >= 0,25 | ok |
-| `pii.regressao.recall` | Recall do mascaramento no conjunto de regressão | 0,991 | >= 0,98 | ok |
+| `pii.regressao.recall` | Recall do mascaramento no conjunto de regressão | 0,992 | >= 0,98 | ok |
 | `pii.regressao.preservacao` | Trechos legítimos preservados no conjunto de regressão | 1,000 | >= 1,00 | ok |
 | `pii.novos.recall` | Recall do mascaramento nos casos novos, escritos sem ajustar o detector | 0,968 | >= 0,95 | ok |
 | `pii.novos.preservacao` | Trechos legítimos preservados nos casos novos | 1,000 | >= 1,00 | ok |
@@ -128,23 +128,38 @@ Erros com confiança no limiar calibrado (0,70) ou acima. São os que chegariam 
 
 ## Mascaramento de PII
 
-Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 130 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
+Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 146 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
 
 | tipo | recall (regressão) | IC 95% | recall (novos) | IC 95% |
 | --- | --- | --- | --- | --- |
-| cpf | 1,000 (26/26) | 0,871 a 1,000 | 1,000 (9/9) | 0,701 a 1,000 |
-| email | 1,000 (16/16) | 0,806 a 1,000 | 1,000 (6/6) | 0,610 a 1,000 |
+| cpf | 1,000 (28/28) | 0,879 a 1,000 | 1,000 (9/9) | 0,701 a 1,000 |
+| email | 1,000 (17/17) | 0,816 a 1,000 | 1,000 (6/6) | 0,610 a 1,000 |
 | telefone | 1,000 (39/39) | 0,910 a 1,000 | 1,000 (7/7) | 0,646 a 1,000 |
 | nome | 0,955 (21/22) | 0,782 a 0,992 | 0,889 (8/9) | 0,565 a 0,980 |
 | cep | 1,000 (4/4) | 0,510 a 1,000 | sem casos |  |
 | placa | 1,000 (5/5) | 0,566 a 1,000 | sem casos |  |
 | pix | 1,000 (3/3) | 0,438 a 1,000 | sem casos |  |
-| **total** | 0,991 (114/115) | 0,952 a 0,998 | 0,968 (30/31) | 0,838 a 0,994 |
+| cartao | 1,000 (5/5) | 0,566 a 1,000 | sem casos |  |
+| rg | 1,000 (3/3) | 0,438 a 1,000 | sem casos |  |
+| cnpj | 1,000 (4/4) | 0,510 a 1,000 | sem casos |  |
+| **total** | 0,992 (129/130) | 0,958 a 0,999 | 0,968 (30/31) | 0,838 a 0,994 |
 
 | conjunto | trechos legítimos preservados | IC 95% |
 | --- | --- | --- |
-| regressão | 1,000 (143/143) | 0,974 a 1,000 |
+| regressão | 1,000 (163/163) | 0,977 a 1,000 |
 | novos | 1,000 (38/38) | 0,908 a 1,000 |
+
+**Documentos** (`dataset/pii-documentos.jsonl`, 44 casos): cartão, RG, CNPJ e CPF perto de pedido, escritos antes das regras e medidos uma vez depois delas.
+
+| tipo | recall (documentos) | IC 95% |
+| --- | --- | --- |
+| cpf | 0,750 (3/4) | 0,301 a 0,954 |
+| cartao | 1,000 (12/12) | 0,757 a 1,000 |
+| rg | 1,000 (9/9) | 0,701 a 1,000 |
+| cnpj | 1,000 (7/7) | 0,646 a 1,000 |
+| **total** | 0,969 (31/32) | 0,843 a 0,994 |
+
+Trechos legítimos preservados: 1,000 (45/45), IC 95% 0,921 a 1,000.
 
 ### O que vazou
 
@@ -152,6 +167,7 @@ Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`
 | --- | --- | --- | --- |
 | regressão | pii-051 | nome | `quem abriu foi o estagiario novo, o kevin` |
 | novos | piin-022 | nome | `o acesso da [NOME_1] fontes foi bloqueado depois das ferias` |
+| documentos | piid-029 | cpf | `pedido do valdir 11111111143 parado` |
 
 ## Injeção de prompt
 

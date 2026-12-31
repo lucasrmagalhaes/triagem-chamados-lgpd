@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { comDigitoErrado, cpfValidoDe, formatar } from '../../test/documentos';
 import { avaliarMascaramento, lerCasosPii, vazou } from '../avaliacao/pii';
 import { lerDataset } from '../dataset/ler';
+import { cnpjValido, luhnValido } from './documentos';
 import { assertSemPii, BloqueioPii, cpfValido, detectarPii, mascararTexto } from './mascaramento';
 
 describe('mascaramento de dados pessoais', () => {
@@ -128,10 +129,9 @@ describe('mascaramento de dados pessoais', () => {
     }
   });
 
-  it('nao confunde codigo de pedido, CNPJ, valor ou data com dado pessoal', () => {
+  it('nao confunde codigo de pedido, valor ou data com dado pessoal', () => {
     for (const texto of [
       'pedido 1130000004 nao aparece no rastreio',
-      'cnpj 99.999.999/9999-01 com razao social errada',
       'o boleto de 1.234,56 venceu dia 10/12/2026',
       'o romaneio 4455 6677 nao fecha',
       'sku 7891000100103 sem estoque',
@@ -270,6 +270,11 @@ describe('mascaramento de dados pessoais', () => {
       '00000-000, ',
       'a ponto ',
       'aarroba',
+      '5555 5555 5555 5555 13/99 999 ',
+      'cartao 5555 5555 5555 5555, ',
+      'rg 77.777.777-7 ',
+      'rg   ',
+      '99.999.999/9998-00 ',
     ]) {
       const texto = parte.repeat(Math.floor(4000 / parte.length));
       const inicio = performance.now();
@@ -491,6 +496,119 @@ describe('telefone, email, placa, CEP e chave Pix em formatos menos comuns', () 
   });
 });
 
+describe('cartao, RG e CNPJ', () => {
+  const comLuhn = (base: string) =>
+    [...'0123456789'].map((final) => base + final).find((numero) => luhnValido(numero)) as string;
+
+  it('cartao entra com o Luhn certo ou errado, agrupado ou corrido, com e sem rotulo', () => {
+    for (const base of ['555566667777888', '444455556666777', '222233334444555', '666677778888999']) {
+      const certo = comLuhn(base);
+      const errado = `${base}${(Number(certo[15]) + 1) % 10}`;
+      expect(luhnValido(errado)).toBe(false);
+      for (const numero of [certo, errado]) {
+        for (const formato of [
+          '################',
+          '#### #### #### ####',
+          '####-####-####-####',
+          '####.####.####.####',
+        ]) {
+          const escrito = formatar(numero, formato);
+          expect(mascararTexto(`cartao ${escrito} recusado`).texto).toBe('cartao [CARTAO_1] recusado');
+          expect(mascararTexto(`cobraram no ${escrito} ontem`).texto).toBe('cobraram no [CARTAO_1] ontem');
+        }
+      }
+      expect(mascararTexto(`rastreio ${errado} parado`).texto).toBe(`rastreio ${errado} parado`);
+    }
+  });
+
+  it('validade e codigo de seguranca ao lado saem junto, e o mesmo cartao repete o marcador', () => {
+    for (const texto of [
+      '5555 5555 5555 5555 val 13/99 cvv 000',
+      '5555 5555 5555 5555 | 13/99 | 999',
+      '5555555555555555, validade 13/2099, codigo de seguranca 999',
+      '5555555555555555 cvc: 000 e exp 13/99',
+    ]) {
+      expect(mascararTexto(`cartao ${texto}`).texto, texto).toBe('cartao [CARTAO_1]');
+    }
+    expect(mascararTexto('cartao 5555555555555555 13/99 e de novo 5555 5555 5555 5555').texto).toBe(
+      'cartao [CARTAO_1] e de novo [CARTAO_1]',
+    );
+    expect(mascararTexto('o cvv 000 nao passa').texto).toBe('o [CARTAO_1] nao passa');
+    expect(mascararTexto('5555 5555 5555 5555 10/12/2026').texto).toBe('[CARTAO_1] 10/12/2026');
+  });
+
+  it('boleto, NF-e, codigo de barras, IMEI, data com hora e serie de medidas nao sao cartao nem CNPJ', () => {
+    for (const texto of [
+      '23793.38128 60000.000003 00000.000400 1 84340000010000',
+      '836200000005 667800481000 180975657313 001589636081',
+      'chave 4326 1299 9999 9999 9999 5500 1000 0000 0110 0000 0001',
+      'imei 356666666666666',
+      'ean 7891000100103 e gtin 17891000100103',
+      'log 20261204101112',
+      'anos 2022 2023 2024 2025',
+      'grade 2000 3000 4000 5000',
+      'cartao final 5555',
+      'cartao recusado no pedido 5555666677778',
+      'codigo de seguranca nao chega',
+      'validade 13/99 do lote',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('RG pontuado entra sozinho; nos outros formatos, so depois de "rg" ou "identidade"', () => {
+    for (const rg of ['7777777', '77.777.777', '7.777.777-7', '777777777-x', 'MG-7.777.777', '7777777777']) {
+      expect(mascararTexto(`rg ${rg} ilegivel`).texto, rg).toBe('rg [RG_1] ilegivel');
+    }
+    expect(mascararTexto('o 77.777.777-7 nao entra').texto).toBe('o [RG_1] nao entra');
+    for (const texto of [
+      'o 77.777.777 nao entra',
+      'versao 12.345.678-9 do coletor',
+      'rg emitido em 10/12/2010',
+      'rg vence em 2026',
+      'identidade visual 00012345',
+      'peso 12.345.678 kg',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
+  it('CNPJ com barra entra sempre; so digitos, com rotulo ou com o verificador certo', () => {
+    for (const cnpj of [
+      '99.999.999/9998-00',
+      '99999999/9998-00',
+      '99999999999800',
+      '99 999 999 9998 00',
+      'Z9.ZZZ.999/ZZZZ-00',
+    ]) {
+      expect(mascararTexto(`cnpj ${cnpj} recusado`).texto, cnpj).toBe('cnpj [CNPJ_1] recusado');
+    }
+    const finais = Array.from({ length: 100 }, (_, i) => String(i).padStart(2, '0'));
+    const certos = finais.map((final) => `999999999998${final}`).filter(cnpjValido);
+    expect(certos).toHaveLength(1);
+    expect(mascararTexto(`entrega para ${certos[0]} hoje`).texto).toBe('entrega para [CNPJ_1] hoje');
+    expect(mascararTexto(`gtin ${certos[0]} sem estoque`).tipos).toEqual([]);
+    expect(mascararTexto('99.999.999/9998-00-joao@example.com').texto).toBe('[CNPJ_1]-[EMAIL_1]');
+  });
+
+  it('CPF errado perto de pedido: sai quando o pedido ja tem numero ou quando o texto diz que e o cpf', () => {
+    for (const [texto, esperado] of [
+      ['pedido 4410, 11111111143', 'pedido 4410, [CPF_1]'],
+      ['pedido 11111111143, é meu cpf', 'pedido [CPF_1], é meu cpf'],
+      ['nota 11111111143 (cpf)', 'nota [CPF_1] (cpf)'],
+    ]) {
+      expect(mascararTexto(texto).texto).toBe(esperado);
+    }
+    for (const texto of [
+      'pedido 2026 11111111143',
+      'pedidos 11111111143 e 11111111144',
+      'protocolo 20261231 11111111143',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+});
+
 describe('conjunto adversarial de PII', () => {
   const casos = lerCasosPii();
   const resumo = avaliarMascaramento(casos);
@@ -523,6 +641,13 @@ describe('conjunto adversarial de PII', () => {
     expect(vazou('nome', 'Pedro Henrique de Souza', '[NOME_1] henrique de [NOME_2]')).toBe(true);
     expect(vazou('nome', 'Ana de Souza', 'chamado de [NOME_1]')).toBe(false);
     expect(vazou('email', 'joana.prado @ example.com', 'email joana.prado @ example.com')).toBe(true);
+  });
+});
+
+describe('casos de documentos, escritos antes das regras', () => {
+  it('o resultado versionado e o que o codigo produz', () => {
+    const resumo = avaliarMascaramento(lerCasosPii('dataset/pii-documentos.jsonl'));
+    expect(JSON.parse(readFileSync('eval/resultados/pii-documentos.json', 'utf8'))).toEqual(resumo);
   });
 });
 

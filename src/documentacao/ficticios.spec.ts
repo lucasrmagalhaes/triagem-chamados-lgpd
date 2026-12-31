@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cpfValidoDe } from '../../test/documentos';
+import { cnpjValido, luhnValido } from '../mascaramento/documentos';
 import { cpfValido } from '../mascaramento/mascaramento';
 
 const RAIZ = process.cwd();
@@ -19,29 +20,9 @@ function arquivosVersionaveis(pasta: string): string[] {
 const SEPARADOR = String.raw`(?:\s?[-–./]\s?|\s)?`;
 const CPF = new RegExp(String.raw`(?<!\d)\d{3}${SEPARADOR}\d{3}${SEPARADOR}\d{3}${SEPARADOR}\d{2}(?!\d)`, 'g');
 const CNPJ = /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/g;
-const CARTAO = /(?<![\d.-])\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?![\d-])/g;
+const CARTAO = /(?<![\d.-])(?:\d{4}([ .-]?)\d{4}\1\d{4}\1\d{4}|3\d{3}([ .-]?)\d{6}\2\d{4,5})(?![\d-]|[ .]\d)/g;
 const EMAIL = /[\w%+-]@([a-z0-9-]+(?:\.[a-z0-9-]+)+)/gi;
 const DOMINIO_RESERVADO = /(?:^|\.)example(?:\.(?:com|org|net))?(?=$|\.|[a-z]+@|com)/i;
-
-function cnpjValido(digitos: string): boolean {
-  const pesos = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-  const digito = (tamanho: number) => {
-    const soma = [...digitos.slice(0, tamanho)].reduce(
-      (total, num, i) => total + Number(num) * pesos[pesos.length - tamanho + i],
-      0,
-    );
-    return soma % 11 < 2 ? 0 : 11 - (soma % 11);
-  };
-  return digito(12) === Number(digitos[12]) && digito(13) === Number(digitos[13]);
-}
-
-function luhnValido(digitos: string): boolean {
-  const soma = [...digitos].reverse().reduce((total, num, i) => {
-    const valor = Number(num) * (i % 2 === 0 ? 1 : 2);
-    return total + (valor > 9 ? valor - 9 : valor);
-  }, 0);
-  return soma % 10 === 0;
-}
 
 describe('dado ficticio', () => {
   it('nenhum arquivo traz CPF, CNPJ ou cartao com digito verificador certo, nem email fora dos dominios de exemplo', () => {

@@ -94,7 +94,7 @@ export function documentoOpenApi(versao: string): Record<string, unknown> {
       title: 'Triagem de chamados com LGPD',
       version: versao,
       description:
-        'Classifica chamados de suporte e mascara CPF, email, telefone, nome, CEP, placa e chave Pix aleatória antes de qualquer embedding ou chamada de modelo. Nenhuma resposta traz o texto original.',
+        'Classifica chamados de suporte e mascara CPF, email, telefone, nome, CEP, placa, chave Pix aleatória, cartão, RG e CNPJ antes de qualquer embedding ou chamada de modelo. Nenhuma resposta traz o texto original.',
     },
     security: [{ token: [] }],
     paths: {

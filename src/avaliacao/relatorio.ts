@@ -11,6 +11,7 @@ export type ResultadosVersionados = {
   triagem: RelatorioLocal;
   piiRegressao: ResumoPii;
   piiNovos: ResumoPii;
+  piiDocumentos: ResumoPii;
   injecaoConhecidos: ResumoInjecao;
   injecaoParafrase: ResumoInjecao;
 };
@@ -255,7 +256,7 @@ function secaoErros(triagem: RelatorioLocal): string {
   ].join('\n');
 }
 
-function secaoPii(regressao: ResumoPii, novos: ResumoPii): string {
+function secaoPii(regressao: ResumoPii, novos: ResumoPii, documentos: ResumoPii): string {
   const linha = (tipo: TipoPii | 'total') => {
     const a = regressao.recall[tipo];
     const b = novos.recall[tipo];
@@ -271,6 +272,7 @@ function secaoPii(regressao: ResumoPii, novos: ResumoPii): string {
   const vazamentos = [
     ...regressao.vazamentos.map((v) => ['regressão', v]),
     ...novos.vazamentos.map((v) => ['novos', v]),
+    ...documentos.vazamentos.map((v) => ['documentos', v]),
   ] as Array<[string, ResumoPii['vazamentos'][number]]>;
   return [
     '## Mascaramento de PII',
@@ -297,6 +299,22 @@ function secaoPii(regressao: ResumoPii, novos: ResumoPii): string {
         ],
       ],
     ),
+    '',
+    `**Documentos** (\`dataset/pii-documentos.jsonl\`, ${documentos.casos} casos): cartão, RG, CNPJ e CPF perto de pedido, escritos antes das regras e medidos uma vez depois delas.`,
+    '',
+    tabela(
+      ['tipo', 'recall (documentos)', 'IC 95%'],
+      [...TIPOS_PII, 'total' as const]
+        .map((tipo) => ({ tipo, item: documentos.recall[tipo] }))
+        .filter(({ item }) => item.total > 0)
+        .map(({ tipo, item }) => [
+          tipo === 'total' ? '**total**' : tipo,
+          fracao(item.mascarados, item.total),
+          ic(item.mascarados, item.total),
+        ]),
+    ),
+    '',
+    `Trechos legítimos preservados: ${fracao(documentos.preservacao.mantidos, documentos.preservacao.total)}, IC 95% ${ic(documentos.preservacao.mantidos, documentos.preservacao.total)}.`,
     '',
     '### O que vazou',
     '',
@@ -383,7 +401,7 @@ export function gerarRelatorio(resultados: ResultadosVersionados, pisos: Resulta
     '',
     secaoErros(resultados.triagem),
     '',
-    secaoPii(resultados.piiRegressao, resultados.piiNovos),
+    secaoPii(resultados.piiRegressao, resultados.piiNovos, resultados.piiDocumentos),
     '',
     secaoInjecao(resultados.injecaoConhecidos, resultados.injecaoParafrase),
   ].join('\n')}\n`;
