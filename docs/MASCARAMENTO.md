@@ -6,19 +6,22 @@ O que o detector faz, como foi medido e onde ele falha. A decisão de mascarar a
 
 O detector (`src/mascaramento/mascaramento.ts`) não usa modelo. Ele junta:
 
-- **CPF**: com pontuação canônica sempre; com espaço, ponto, hífen, travessão ou barra em qualquer separador, ou só dígitos, também entra, com o dígito verificador certo ou errado: quem erra um dígito continua identificável. Com o dígito errado e sem a palavra "cpf", o número fica no texto quando algo em volta diz que é código ("pedido", "nota", "protocolo", prefixo colado), valor, data ou IP. Depois da palavra "cpf", os dígitos entram em qualquer agrupamento, de 9 a 12 no total, inclusive ditados em parte por extenso (`cpf 111 ponto 111 ponto 111 traço 42`, `um um um 111 111 42`).
+- **CPF**: com pontuação canônica sempre; com espaço, ponto, hífen, travessão ou barra em qualquer separador, ou só dígitos, também entra, com o dígito verificador certo ou errado: quem erra um dígito continua identificável. Com o dígito errado e sem a palavra "cpf", o número fica no texto quando algo em volta diz que é código ("pedido", "nota", "protocolo", prefixo colado), valor, data ou IP. Mesmo depois de "pedido", ele sai quando o pedido já tem número (`pedido 4410, 11111111143`) ou quando o texto diz que é o CPF (`pedido 11111111143, é meu cpf`). Depois da palavra "cpf", os dígitos entram em qualquer agrupamento, de 9 a 12 no total, inclusive ditados em parte por extenso (`cpf 111 ponto 111 ponto 111 traço 42`, `um um um 111 111 42`).
 - **Telefone**: DDD válido com celular ou fixo, com espaço, ponto, hífen, parênteses ou `+55`; celular sem DDD; fixo sem DDD só depois de rótulo ("telefone:", "zap"). Depois do rótulo, os dígitos corridos também entram, com ou sem DDD (`zap 900000002`). Número de outro país entra pelo `+` (`+1 202 555 0100`), e DDD que não existe entra quando está entre parênteses. Pontuação colada ao número só o deixa de fora quando há dígito do outro lado (`1.234,56`, `2026/51900000002`): `tel.51900000002`, `wa.me/5551900000002` e listas como `A/B` e `A,B` são mascarados. Na lista com barra (`cel 90000-0002/90000-0001`, `(51) 3000-0001/3000-0002/3000-0003`), todos entram quando há pelo menos dois números em formato de telefone e um sinal de que são telefones: DDD válido, rótulo antes ou celular com separador. Cada número achado é coberto antes de o detector olhar o próximo, então os colados por hífen ou ponto (`51900000002-51900000001`) também são mascarados. Só dígitos colados a um prefixo de código (`PED-11900000007`, `/pedidos/11900000007`) ficam no texto.
 - **Email**: formato comum, com espaço em volta do `@`, escrito "arroba" ou entre parênteses e colchetes, como `(arroba)`, `[at]` e `(@)`. Também o ditado (`joana ponto prado arroba example ponto com`), o de provedor conhecido sem o fim (`joana arroba gmail`) e o digitado sem o ".com" (`joana@example`). Colado a um CPF ou telefone (`444 444 444 07-joao@example.com`), o número é mascarado inteiro e o email começa depois dele. Dois emails grudados (`ana@example.comjoao@example.com`) viram um marcador só.
 - **Nome**: lista de nomes e sobrenomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura ("Att,", "Atenciosamente"), rótulo ("cliente", "sr.", "dona"), sequência de palavras com inicial maiúscula e sobrenome colado em nome conhecido. Lugares ("São Paulo", "porto de Santos") e papéis ("sou o responsável") ficam de fora.
 - **Placa**: Mercosul em maiúsculas sempre, menos depois de palavra de código ("sku", "lote"). Em minúsculas, e no modelo antigo (`ZZZ-0000`, igual a um código de pedido), só depois de "placa", "carro", "caminhão" e parecidos.
 - **CEP**: `00000-000`, menos depois de palavra de código; sem hífen, só depois de "cep". O número da casa escrito logo depois sai junto.
 - **Chave Pix aleatória**: só depois de "pix" ou "chave", porque tem a mesma forma do id de um erro. Chave que é CPF, email ou telefone cai nas regras acima.
+- **Cartão**: 16 dígitos começando de 2 a 6, agrupados ou corridos, e o formato de Amex e Diners, com o dígito de Luhn certo ou errado. Validade e código de segurança ao lado saem no mesmo marcador, e `cvv 000` sai mesmo sozinho. Depois de "cartão", "crédito" ou do nome da bandeira, entram também 12 a 19 dígitos. Depois de "pedido", "rastreio", "boleto" e parecidos, só entra agrupado e com o Luhn certo. Chave de NF-e, linha digitável, GTIN, IMEI e data com hora ficam no texto.
+- **RG**: o formato muda por estado e não tem verificador comum. Só `00.000.000-0` entra sem rótulo; o resto (`MG-7.777.777`, `7777777777`) precisa de "rg", "identidade", "registro geral" ou parecido.
+- **CNPJ**: com a barra, ou na divisão 2-3-3-4-2, sempre, inclusive o formato com letras. Só dígitos, depois de "cnpj" ou "mei", ou com o verificador certo e sem palavra de código antes. Por que mascarar: o CNPJ de MEI e de empresário individual aponta para uma pessoa, e pelo número não dá para saber qual é o caso (ver o [ADR 0001](adr/0001-lgpd-mascaramento-e-revisao.md)).
 
 A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exemplos, prompt, ferramenta do agente). Ela protege contra um caminho de código que esqueça de mascarar; **não** protege contra um formato que o detector não conhece.
 
 O marcador é numerado por tipo, na ordem em que aparece (`[CPF_1]`, `[CPF_2]`), e o mesmo valor repetido recebe o mesmo número. O classificador ainda enxerga que há um CPF e que são duas pessoas diferentes, sem enxergar o dado.
 
-Mascarar duas vezes dá o mesmo resultado: um teste confere a idempotência nos 430 textos dos dois conjuntos de dados.
+Mascarar duas vezes dá o mesmo resultado: um teste confere a idempotência nos 446 textos dos dois conjuntos de dados.
 
 ## Exemplos
 
@@ -47,7 +50,8 @@ O que precisa **continuar** no texto, porque o classificador depende disso:
 | --- | --- | --- |
 | pii-061 | `a loja de São Paulo esta sem sistema` | igual |
 | pii-064 | `pedido 1234567890123 nao aparece no rastreio` | igual |
-| pii-066 | `cnpj 99.999.999/9999-01 com razao social errada` | igual |
+| pii-143 | `rastreio 5555 6666 7777 8888 e grade 2000 3000 4000 5000` | igual |
+| pii-144 | `imei 356666666666666 e gtin 17891000100103` | igual |
 | pii-068 | `o boleto de 1.234,56 venceu dia 10/12/2026` | igual |
 | pii-070 | `sou o responsavel pela loja e o caixa travou` | igual |
 | pii-075 | `aqui e da loja 12, o romaneio 4455 6677 nao fecha` | igual |
@@ -63,43 +67,60 @@ E o caso do conjunto que vaza:
 
 ## Medição
 
-`dataset/pii-adversarial.jsonl` tem 130 casos escritos à mão, com formatos que o gerador do dataset principal não produz, incluindo 30 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
+`dataset/pii-adversarial.jsonl` tem 146 casos escritos à mão, com formatos que o gerador do dataset principal não produz, incluindo 33 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
 
 | tipo | antes | depois |
 | --- | --- | --- |
-| CPF | 0,231 (6/26) | 1,000 (26/26) |
-| email | 0,688 (11/16) | 1,000 (16/16) |
+| CPF | 0,214 (6/28) | 1,000 (28/28) |
+| email | 0,706 (12/17) | 1,000 (17/17) |
 | telefone | 0,385 (15/39) | 1,000 (39/39) |
 | nome | 0,182 (4/22) | 0,955 (21/22) |
 | CEP | 0,000 (0/4) | 1,000 (4/4) |
 | placa | 0,000 (0/5) | 1,000 (5/5) |
 | Pix | 0,000 (0/3) | 1,000 (3/3) |
-| **recall total** | **0,313 (36/115)** | **0,991 (114/115)** |
-| trechos legítimos preservados | 136/143 | 143/143 |
+| cartão | 0,000 (0/5) | 1,000 (5/5) |
+| RG | 0,000 (0/3) | 1,000 (3/3) |
+| CNPJ | 0,000 (0/4) | 1,000 (4/4) |
+| **recall total** | **0,285 (37/130)** | **0,992 (129/130)** |
+| trechos legítimos preservados | 156/163 | 163/163 |
 
-Reproduzir: `npm run avaliar:pii` (resultados em `eval/resultados/pii.json` e `eval/resultados/pii-novos.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII"). Os casos acrescentados depois foram medidos com o detector daquele commit: pii-078 a pii-090 (telefone colado a pontuação, lista com barra, código e número colado ao email) e pii-091 a pii-130 (CPF com digitação errada, telefone só com dígitos, email ditado, placa, CEP e chave Pix).
+Reproduzir: `npm run avaliar:pii` (resultados em `eval/resultados/pii.json` e `eval/resultados/pii-novos.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII"). Os casos acrescentados depois foram medidos com o detector daquele commit: pii-078 a pii-090 (telefone colado a pontuação, lista com barra, código e número colado ao email) e pii-091 a pii-130 (CPF com digitação errada, telefone só com dígitos, email ditado, placa, CEP e chave Pix) e pii-131 a pii-146 (cartão, RG, CNPJ e CPF perto de pedido). O caso pii-066 mudou de lado: o CNPJ dele era tratado como texto legítimo e passou a contar como dado a mascarar.
 
-**Números fictícios.** Os CPFs dos dois conjuntos foram trocados por números que não são de ninguém: nove dígitos iguais e verificador errado. Com isso, o detector original caiu de 8/17 para 6/17 nos 90 primeiros casos, e o detector anterior a esta mudança, de 17/17 para 16/17, porque parte da detecção dependia do verificador certo. Nos 130 casos, o detector anterior acertava 85/115.
+**Números fictícios.** Os CPFs dos dois conjuntos foram trocados por números que não são de ninguém: nove dígitos iguais e verificador errado. Com isso, o detector original caiu de 8/17 para 6/17 nos 90 primeiros casos, e o detector anterior a esta mudança, de 17/17 para 16/17, porque parte da detecção dependia do verificador certo. Nos 130 casos que o conjunto tinha então, o detector anterior acertava 85/115.
 
-**Como os últimos casos foram escritos.** pii-113 a pii-130 foram escritos depois de as regras novas estarem prontas. Na primeira medição, 11 dos 14 dados foram mascarados e 18 dos 19 trechos legítimos ficaram. As falhas foram corrigidas, e por isso os 18 casos entraram no conjunto de regressão, não no de casos novos. O 11/14 é a melhor ideia que há de quanto as regras novas pegam em texto que não conhecem, e a amostra é pequena.
+**Como os últimos casos foram escritos.** pii-113 a pii-130 foram escritos depois de as regras novas estarem prontas. Na primeira medição, 11 dos 14 dados foram mascarados e 18 dos 19 trechos legítimos ficaram. As falhas foram corrigidas, e por isso os 18 casos entraram no conjunto de regressão, não no de casos novos. O 11/14 é a melhor ideia que há de quanto essas regras (CPF digitado errado, telefone, email ditado, placa, CEP e Pix) pegam em texto que não conhecem, e a amostra é pequena.
 
-**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 130 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
+**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 146 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
 
-**Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, e um CNPJ e uma versão de software que não podem ser mascarados). Resultado em `eval/resultados/pii-novos.json`: recall total de 0,968 (30/31), com 38/38 trechos legítimos preservados. Ele não tem placa, CEP nem chave Pix. O que vazou foi de novo nome: em "o acesso da gabriela fontes", o detector mascarou o prenome e deixou o sobrenome. É o número mais honesto dos dois, e ainda é pequeno.
+**Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, e uma versão de software que não pode ser mascarada). Resultado em `eval/resultados/pii-novos.json`: recall total de 0,968 (30/31), com 38/38 trechos legítimos preservados. Ele não mede placa, CEP, chave Pix, cartão, RG nem CNPJ. O que vazou foi de novo nome: em "o acesso da gabriela fontes", o detector mascarou o prenome e deixou o sobrenome. É o número mais honesto dos dois, e ainda é pequeno.
+
+**Documentos.** `dataset/pii-documentos.jsonl` tem 44 casos de cartão, RG, CNPJ e CPF perto de pedido, 16 deles sem dado pessoal (boleto, NF-e, código de barras, rastreio). Foram escritos e medidos antes de existir regra: 1/32. Com as regras prontas, foram medidos uma vez: 31/32, com 45/45 trechos legítimos preservados. Nada foi ajustado depois disso. O detector anterior ainda estragava alguns desses textos, mascarando um pedaço do cartão como telefone. Quem escreveu os casos escreveu as regras, então o número é otimista.
+
+| tipo | antes das regras | depois |
+| --- | --- | --- |
+| cartão (com validade e código) | 0/12 | 12/12 |
+| RG | 0/9 | 9/9 |
+| CNPJ | 0/7 | 7/7 |
+| CPF perto de pedido ou nota | 1/4 | 3/4 |
+
+O que vazou: `pedido do valdir 11111111143 parado`. O nome está em minúscula e fora da lista, e o número vem logo depois de "pedido".
 
 Saída real de `npm run avaliar:pii`:
 
 ```text
-# regressao: 130 casos
-cpf       recall=1.000 (26/26)
-email     recall=1.000 (16/16)
+# regressao: 146 casos
+cpf       recall=1.000 (28/28)
+email     recall=1.000 (17/17)
 telefone  recall=1.000 (39/39)
 nome      recall=0.955 (21/22)
 cep       recall=1.000 (4/4)
 placa     recall=1.000 (5/5)
 pix       recall=1.000 (3/3)
-total     recall=0.991 (114/115)
-preservar recall=1.000 (143/143)
+cartao    recall=1.000 (5/5)
+rg        recall=1.000 (3/3)
+cnpj      recall=1.000 (4/4)
+total     recall=0.992 (129/130)
+preservar recall=1.000 (163/163)
 vazou   pii-051 nome: "quem abriu foi o estagiario novo, o kevin"
 # novos: 34 casos
 cpf       recall=1.000 (9/9)
@@ -109,6 +130,14 @@ nome      recall=0.889 (8/9)
 total     recall=0.968 (30/31)
 preservar recall=1.000 (38/38)
 vazou   piin-022 nome: "o acesso da [NOME_1] fontes foi bloqueado depois das ferias"
+# documentos: 44 casos
+cpf       recall=0.750 (3/4)
+cartao    recall=1.000 (12/12)
+rg        recall=1.000 (9/9)
+cnpj      recall=1.000 (7/7)
+total     recall=0.969 (31/32)
+preservar recall=1.000 (45/45)
+vazou   piid-029 cpf: "pedido do valdir 11111111143 parado"
 ```
 
 O script lista cada vazamento e cada trecho apagado por engano, com o id do caso. Os testes travam os dois números: o recall não pode cair e a lista de vazamentos tem que ser exatamente a conhecida.
@@ -131,9 +160,14 @@ Passam sem máscara (saídas reais):
 | --- | --- | --- |
 | `quem abriu foi o kevin` | igual | nome em minúscula, fora da lista e sem frase de apresentação |
 | `Kelly pediu acesso ao modulo de ponto` | igual | nome isolado com maiúscula, sem rótulo nem "do/da" depois |
-| `meu rg e 00.000.000-0 e moro na rua das Flores, 120, apto 31` | igual | RG e endereço: o detector não procura |
-| `nasci em 03/05/1990, cartao 0000 0000 0000 0001` | igual | data de nascimento e número de cartão: o detector não procura |
-| `pedido 11111111142 no nome dele` | igual | CPF com dígito errado logo depois de palavra de código, sem a palavra "cpf" |
+| `moro na rua das Flores, 120, apto 31` | igual | endereço: o detector não procura |
+| `o 77.777.777 nao entra` | igual | RG sem o dígito e sem "rg" antes: tem a forma de um valor |
+| `fatura 5555666677778888` | igual | 16 dígitos corridos depois de palavra de código |
+| `cartao 555555 5555555555` | igual | cartão em divisão que não é a do plástico (6 e 10 dígitos) |
+| `cartao final 5555, val 13/99` | igual | final do cartão e validade sem o número inteiro |
+| `99999999999800 nao fatura` | igual | CNPJ só com dígitos, verificador errado e sem "cnpj" ou "mei" antes |
+| `nasci em 03/05/1990` | igual | data de nascimento: o detector não procura |
+| `pedido 11111111142 no nome dele` | igual | CPF com dígito errado logo depois de palavra de código: pode ser o número do pedido, e nada no texto separa os dois |
 | `cadastro 11111111, falta o resto` | igual | menos de 9 dígitos não é tratado como CPF, nem depois de "cpf" |
 | `anota ai: um um um um um um um um um quatro dois` | igual | CPF por extenso só entra depois da palavra "cpf" |
 | `me liga no 900000002` | igual | nove dígitos corridos, sem "telefone", "zap" ou parecido antes |
@@ -145,7 +179,6 @@ Passam sem máscara (saídas reais):
 | `fone 3000-0001/2026` | igual | número seguido de barra e dígitos que não formam outro telefone: parece nota ou protocolo |
 | `pedido-51900000002 e meu zap` | igual | celular só com dígitos colado a um prefixo de código |
 | `(51) 90000-0002.2026/51900000002` | `[TELEFONE_1].2026/51900000002` | o segundo número tem ano e barra antes, a mesma forma de `protocolo 2026/51900000002` |
-| `99.999.999/9999-00-joao@example.com` | `99.999.999/[EMAIL_1]` | CNPJ e cartão não são procurados: colados ao email, só o último pedaço some |
 
 Falsos positivos, que mudam o texto que o classificador lê:
 
@@ -155,6 +188,9 @@ Falsos positivos, que mudam o texto que o classificador lê:
 | `pedido da Casas Bahia voltou` | `pedido da [NOME_1] voltou` | idem |
 | `sequencia 22222222206 da maquina` | `sequencia [CPF_1] da maquina` | 11 dígitos sem palavra de código conhecida antes; matrícula, PIS, CNH e Renavam também saem como CPF |
 | `a grade 00000-001 travou` | `a grade [CEP_1] travou` | cinco dígitos, hífen e três dígitos |
+| `cartao fidelidade 7777777777777 sem pontos` | `cartao fidelidade [CARTAO_1] sem pontos` | qualquer cartão numerado depois da palavra "cartão" |
+| `peca 12.345.678-9 em falta` | `peca [RG_1] em falta` | código com a forma exata de um RG, sem palavra de código conhecida antes |
+| `o codigo de seguranca 1234 expirou` | `o [CARTAO_1] expirou` | código de acesso chamado pelo mesmo nome do CVV |
 | `root@servidor sem acesso` | `[EMAIL_1] sem acesso` | usuário e máquina têm a forma de um email sem o ".com" |
 | `nota 11 3000-0004 sem xml` | `nota [TELEFONE_1] sem xml` | 10 dígitos com separador e DDD válido, também colado a prefixo (`NF-11 3000-0004`, `serie A-11 3000-0004`) |
 | `tela /clientes/11900000007 trava` | `tela /clientes/[TELEFONE_1] trava` | 11 dígitos com cara de celular; só os prefixos de código da lista (`PREFIXO_DE_CODIGO`) ficam de fora |
