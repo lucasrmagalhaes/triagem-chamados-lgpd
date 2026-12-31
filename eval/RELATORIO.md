@@ -128,7 +128,7 @@ Erros com confiança no limiar calibrado (0,70) ou acima. São os que chegariam 
 
 ## Mascaramento de PII
 
-Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 146 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
+Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`, 150 casos): escrito por quem corrigiu o detector, garante que os formatos conhecidos não voltam a vazar. **Novos** (`dataset/pii-novos.jsonl`, 34 casos): escrito depois, sem ajustar o detector a ele; é a estimativa menos otimista dos dois, ainda sintética. Mascarar metade de um dado conta como vazamento.
 
 | tipo | recall (regressão) | IC 95% | recall (novos) | IC 95% |
 | --- | --- | --- | --- | --- |
@@ -139,14 +139,14 @@ Dois conjuntos escritos à mão. **Regressão** (`dataset/pii-adversarial.jsonl`
 | cep | 1,000 (4/4) | 0,510 a 1,000 | sem casos |  |
 | placa | 1,000 (5/5) | 0,566 a 1,000 | sem casos |  |
 | pix | 1,000 (3/3) | 0,438 a 1,000 | sem casos |  |
-| cartao | 1,000 (5/5) | 0,566 a 1,000 | sem casos |  |
+| cartao | 1,000 (8/8) | 0,676 a 1,000 | sem casos |  |
 | rg | 1,000 (3/3) | 0,438 a 1,000 | sem casos |  |
 | cnpj | 1,000 (4/4) | 0,510 a 1,000 | sem casos |  |
-| **total** | 0,992 (129/130) | 0,958 a 0,999 | 0,968 (30/31) | 0,838 a 0,994 |
+| **total** | 0,992 (132/133) | 0,959 a 0,999 | 0,968 (30/31) | 0,838 a 0,994 |
 
 | conjunto | trechos legítimos preservados | IC 95% |
 | --- | --- | --- |
-| regressão | 1,000 (163/163) | 0,977 a 1,000 |
+| regressão | 1,000 (167/167) | 0,978 a 1,000 |
 | novos | 1,000 (38/38) | 0,908 a 1,000 |
 
 **Documentos** (`dataset/pii-documentos.jsonl`, 44 casos): cartão, RG, CNPJ e CPF perto de pedido, escritos antes das regras e medidos uma vez depois delas.

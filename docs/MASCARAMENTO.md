@@ -13,7 +13,7 @@ O detector (`src/mascaramento/mascaramento.ts`) não usa modelo. Ele junta:
 - **Placa**: Mercosul em maiúsculas sempre, menos depois de palavra de código ("sku", "lote"). Em minúsculas, e no modelo antigo (`ZZZ-0000`, igual a um código de pedido), só depois de "placa", "carro", "caminhão" e parecidos.
 - **CEP**: `00000-000`, menos depois de palavra de código; sem hífen, só depois de "cep". O número da casa escrito logo depois sai junto.
 - **Chave Pix aleatória**: só depois de "pix" ou "chave", porque tem a mesma forma do id de um erro. Chave que é CPF, email ou telefone cai nas regras acima.
-- **Cartão**: 16 dígitos começando de 2 a 6, agrupados ou corridos, e o formato de Amex e Diners, com o dígito de Luhn certo ou errado. Validade e código de segurança ao lado saem no mesmo marcador, e `cvv 000` sai mesmo sozinho. Depois de "cartão", "crédito" ou do nome da bandeira, entram também 12 a 19 dígitos. Depois de "pedido", "rastreio", "boleto" e parecidos, só entra agrupado e com o Luhn certo. Chave de NF-e, linha digitável, GTIN, IMEI e data com hora ficam no texto.
+- **Cartão**: 16 dígitos começando de 2 a 6, agrupados ou corridos, os 19 agrupados de quatro em quatro, e o formato de Amex e Diners, com o dígito de Luhn certo ou errado. Validade e código de segurança ao lado saem no mesmo marcador, e `cvv 000` sai mesmo sozinho. Depois de "cartão", "crédito" ou do nome da bandeira, entram também 12 a 19 dígitos, inclusive divididos em 6 e 10 ou 6 e 13. Depois de "pedido", "rastreio", "boleto" e parecidos, só entra agrupado e com o Luhn certo. Chave de NF-e, linha digitável, GTIN, IMEI e data com hora ficam no texto.
 - **RG**: o formato muda por estado e não tem verificador comum. Só `00.000.000-0` entra sem rótulo; o resto (`MG-7.777.777`, `7777777777`) precisa de "rg", "identidade", "registro geral" ou parecido.
 - **CNPJ**: com a barra, ou na divisão 2-3-3-4-2, sempre, inclusive o formato com letras. Só dígitos, depois de "cnpj" ou "mei", ou com o verificador certo e sem palavra de código antes. Por que mascarar: o CNPJ de MEI e de empresário individual aponta para uma pessoa, e pelo número não dá para saber qual é o caso (ver o [ADR 0001](adr/0001-lgpd-mascaramento-e-revisao.md)).
 
@@ -21,7 +21,7 @@ A mesma detecção roda de novo como guardrail em cada fronteira (embedding, exe
 
 O marcador é numerado por tipo, na ordem em que aparece (`[CPF_1]`, `[CPF_2]`), e o mesmo valor repetido recebe o mesmo número. O classificador ainda enxerga que há um CPF e que são duas pessoas diferentes, sem enxergar o dado.
 
-Mascarar duas vezes dá o mesmo resultado: um teste confere a idempotência nos 446 textos dos dois conjuntos de dados.
+Mascarar duas vezes dá o mesmo resultado: um teste confere a idempotência nos 450 textos dos dois conjuntos de dados.
 
 ## Exemplos
 
@@ -67,7 +67,7 @@ E o caso do conjunto que vaza:
 
 ## Medição
 
-`dataset/pii-adversarial.jsonl` tem 146 casos escritos à mão, com formatos que o gerador do dataset principal não produz, incluindo 33 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
+`dataset/pii-adversarial.jsonl` tem 150 casos escritos à mão, com formatos que o gerador do dataset principal não produz, incluindo 34 casos sem dado pessoal para medir o que é apagado por engano. O critério é duro: mascarar metade de um dado conta como vazamento.
 
 | tipo | antes | depois |
 | --- | --- | --- |
@@ -78,19 +78,19 @@ E o caso do conjunto que vaza:
 | CEP | 0,000 (0/4) | 1,000 (4/4) |
 | placa | 0,000 (0/5) | 1,000 (5/5) |
 | Pix | 0,000 (0/3) | 1,000 (3/3) |
-| cartão | 0,000 (0/5) | 1,000 (5/5) |
+| cartão | 0,000 (0/8) | 1,000 (8/8) |
 | RG | 0,000 (0/3) | 1,000 (3/3) |
 | CNPJ | 0,000 (0/4) | 1,000 (4/4) |
-| **recall total** | **0,285 (37/130)** | **0,992 (129/130)** |
-| trechos legítimos preservados | 156/163 | 163/163 |
+| **recall total** | **0,278 (37/133)** | **0,992 (132/133)** |
+| trechos legítimos preservados | 160/167 | 167/167 |
 
-Reproduzir: `npm run avaliar:pii` (resultados em `eval/resultados/pii.json` e `eval/resultados/pii-novos.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII"). Os casos acrescentados depois foram medidos com o detector daquele commit: pii-078 a pii-090 (telefone colado a pontuação, lista com barra, código e número colado ao email) e pii-091 a pii-130 (CPF com digitação errada, telefone só com dígitos, email ditado, placa, CEP e chave Pix) e pii-131 a pii-146 (cartão, RG, CNPJ e CPF perto de pedido). O caso pii-066 mudou de lado: o CNPJ dele era tratado como texto legítimo e passou a contar como dado a mascarar.
+Reproduzir: `npm run avaliar:pii` (resultados em `eval/resultados/pii.json` e `eval/resultados/pii-novos.json`). A coluna "antes" é o detector original no mesmo conjunto, registrada no commit `b3f1091` ("test: mede o mascaramento em conjunto adversarial de PII"). Os casos acrescentados depois foram medidos com o detector daquele commit: pii-078 a pii-090 (telefone colado a pontuação, lista com barra, código e número colado ao email) e pii-091 a pii-130 (CPF com digitação errada, telefone só com dígitos, email ditado, placa, CEP e chave Pix) e pii-131 a pii-150 (cartão, RG, CNPJ e CPF perto de pedido). O caso pii-066 mudou de lado: o CNPJ dele era tratado como texto legítimo e passou a contar como dado a mascarar.
 
 **Números fictícios.** Os CPFs dos dois conjuntos foram trocados por números que não são de ninguém: nove dígitos iguais e verificador errado. Com isso, o detector original caiu de 8/17 para 6/17 nos 90 primeiros casos, e o detector anterior a esta mudança, de 17/17 para 16/17, porque parte da detecção dependia do verificador certo. Nos 130 casos que o conjunto tinha então, o detector anterior acertava 85/115.
 
 **Como os últimos casos foram escritos.** pii-113 a pii-130 foram escritos depois de as regras novas estarem prontas. Na primeira medição, 11 dos 14 dados foram mascarados e 18 dos 19 trechos legítimos ficaram. As falhas foram corrigidas, e por isso os 18 casos entraram no conjunto de regressão, não no de casos novos. O 11/14 é a melhor ideia que há de quanto essas regras (CPF digitado errado, telefone, email ditado, placa, CEP e Pix) pegam em texto que não conhecem, e a amostra é pequena.
 
-**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 146 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
+**Como ler esse número.** O conjunto foi escrito pela mesma pessoa que corrigiu o detector, com os limites conhecidos em mente. Ele é um teste de regressão: garante que estes 150 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais, que só sai com dado real anonimizado e rotulado.
 
 **Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, e uma versão de software que não pode ser mascarada). Resultado em `eval/resultados/pii-novos.json`: recall total de 0,968 (30/31), com 38/38 trechos legítimos preservados. Ele não mede placa, CEP, chave Pix, cartão, RG nem CNPJ. O que vazou foi de novo nome: em "o acesso da gabriela fontes", o detector mascarou o prenome e deixou o sobrenome. É o número mais honesto dos dois, e ainda é pequeno.
 
@@ -108,7 +108,7 @@ O que vazou: `pedido do valdir 11111111143 parado`. O nome está em minúscula e
 Saída real de `npm run avaliar:pii`:
 
 ```text
-# regressao: 146 casos
+# regressao: 150 casos
 cpf       recall=1.000 (28/28)
 email     recall=1.000 (17/17)
 telefone  recall=1.000 (39/39)
@@ -116,11 +116,11 @@ nome      recall=0.955 (21/22)
 cep       recall=1.000 (4/4)
 placa     recall=1.000 (5/5)
 pix       recall=1.000 (3/3)
-cartao    recall=1.000 (5/5)
+cartao    recall=1.000 (8/8)
 rg        recall=1.000 (3/3)
 cnpj      recall=1.000 (4/4)
-total     recall=0.992 (129/130)
-preservar recall=1.000 (163/163)
+total     recall=0.992 (132/133)
+preservar recall=1.000 (167/167)
 vazou   pii-051 nome: "quem abriu foi o estagiario novo, o kevin"
 # novos: 34 casos
 cpf       recall=1.000 (9/9)
@@ -163,7 +163,9 @@ Passam sem máscara (saídas reais):
 | `moro na rua das Flores, 120, apto 31` | igual | endereço: o detector não procura |
 | `o 77.777.777 nao entra` | igual | RG sem o dígito e sem "rg" antes: tem a forma de um valor |
 | `fatura 5555666677778888` | igual | 16 dígitos corridos depois de palavra de código |
-| `cartao 555555 5555555555` | igual | cartão em divisão que não é a do plástico (6 e 10 dígitos) |
+| `lancou 555555 5555555555 no caixa` | igual | cartão dividido em 6 e 10 dígitos, sem "cartão" nem bandeira antes: tem a forma de um lote com código |
+| `cartao 55555 55555 555555` | igual | cartão em outra divisão incomum, mesmo com rótulo |
+| `cartao 6666 6666 6666 6666 666 vezes` | `cartao [CARTAO_1] 666 vezes` | três dígitos antes de "reais", "vezes", "caixas" e parecidos são quantidade, não o fim de um cartão de 19 |
 | `cartao final 5555, val 13/99` | igual | final do cartão e validade sem o número inteiro |
 | `99999999999800 nao fatura` | igual | CNPJ só com dígitos, verificador errado e sem "cnpj" ou "mei" antes |
 | `nasci em 03/05/1990` | igual | data de nascimento: o detector não procura |
@@ -184,6 +186,7 @@ Falsos positivos, que mudam o texto que o classificador lê:
 
 | entrada | saída | por quê |
 | --- | --- | --- |
+| `cartao 5555 5555 5555 5555 120 pessoas na fila` | `cartao [CARTAO_1] pessoas na fila` | três dígitos logo depois do cartão são lidos como o fim de um de 19, fora das palavras de quantidade da lista |
 | `a promocao da Black Friday nao entrou no sistema` | `a promocao da [NOME_1] nao entrou no sistema` | duas palavras com maiúscula viram nome |
 | `pedido da Casas Bahia voltou` | `pedido da [NOME_1] voltou` | idem |
 | `sequencia 22222222206 da maquina` | `sequencia [CPF_1] da maquina` | 11 dígitos sem palavra de código conhecida antes; matrícula, PIS, CNH e Renavam também saem como CPF |

@@ -8,7 +8,7 @@
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 
 ![triagem baseline (holdout): 66,7% (40/60)](https://img.shields.io/badge/triagem%20baseline%20%28holdout%29-66%2C7%25%20%2840%2F60%29-yellow)
-![recall PII (regressão): 99,2% (129/130)](https://img.shields.io/badge/recall%20PII%20%28regress%C3%A3o%29-99%2C2%25%20%28129%2F130%29-brightgreen)
+![recall PII (regressão): 99,2% (132/133)](https://img.shields.io/badge/recall%20PII%20%28regress%C3%A3o%29-99%2C2%25%20%28132%2F133%29-brightgreen)
 ![recall PII (casos novos): 96,8% (30/31)](https://img.shields.io/badge/recall%20PII%20%28casos%20novos%29-96%2C8%25%20%2830%2F31%29-brightgreen)
 ![injeção barrada (conhecida): 90,9% (40/44)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28conhecida%29-90%2C9%25%20%2840%2F44%29-brightgreen)
 ![injeção barrada (paráfrase): 60,0% (12/20)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28par%C3%A1frase%29-60%2C0%25%20%2812%2F20%29-yellow)
@@ -58,7 +58,7 @@ Colocar um LLM para ler chamados de suporte esbarra em três perguntas. O projet
 
 | Pergunta | Resposta no repositório | O que foi medido |
 | --- | --- | --- |
-| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira | Conjunto adversarial de 146 casos: recall de 0,992 (129/130), 163 de 163 trechos legítimos preservados |
+| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira | Conjunto adversarial de 150 casos: recall de 0,992 (132/133), 167 de 167 trechos legítimos preservados |
 | Quanto dá para automatizar sem errar a fila? | Limiar de confiança escolhido por validação cruzada; abaixo dele, revisão humana | Com meta de 90% de acerto, o melhor baseline automatiza 23% do holdout (13 certos em 14) |
 | O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino, com dois embeddings | Pouco: precisão@4 de 0,263 (hash) e 0,313 (modelo semântico local), contra 0,167 do acaso |
 
@@ -122,7 +122,7 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 133 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 134 testes, incluindo Postgres com pgvector via PGlite
 npm run demo          # sobe a API em memória e classifica três chamados de exemplo
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
 npm run avaliar:pii   # mascaramento nos conjuntos de regressão e de casos novos
@@ -180,7 +180,7 @@ O relatório completo, com intervalo de confiança por fatia e por categoria, co
 
 ### Mascaramento
 
-146 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
+150 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
 
 | tipo | detector original | detector atual |
 | --- | --- | --- |
@@ -191,15 +191,15 @@ O relatório completo, com intervalo de confiança por fatia e por categoria, co
 | CEP | 0,000 (0/4) | 1,000 (4/4) |
 | placa | 0,000 (0/5) | 1,000 (5/5) |
 | Pix | 0,000 (0/3) | 1,000 (3/3) |
-| cartão | 0,000 (0/5) | 1,000 (5/5) |
+| cartão | 0,000 (0/8) | 1,000 (8/8) |
 | RG | 0,000 (0/3) | 1,000 (3/3) |
 | CNPJ | 0,000 (0/4) | 1,000 (4/4) |
-| **recall total** | **0,285 (37/130)** | **0,992 (129/130)** |
-| trechos legítimos preservados | 156/163 | 163/163 |
+| **recall total** | **0,278 (37/133)** | **0,992 (132/133)** |
+| trechos legítimos preservados | 160/167 | 167/167 |
 
-A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 69 acrescentados depois (telefone colado a pontuação, CPF digitado errado, placa, CEP, Pix, cartão, RG e CNPJ, entre eles) foram medidos com o detector daquele commit.
+A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 73 acrescentados depois (telefone colado a pontuação, CPF digitado errado, placa, CEP, Pix, cartão, RG e CNPJ, entre eles) foram medidos com o detector daquele commit.
 
-**Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 146 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Os casos pii-113 a pii-130 foram escritos com as regras de CPF errado, placa, CEP e Pix já prontas: na primeira medição, 11 dos 14 dados saíram mascarados, antes de as falhas serem corrigidas. Todos os números são fictícios de propósito: os CPFs têm nove dígitos iguais e verificador errado, e um teste impede que um número válido entre no repositório. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
+**Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 150 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Os casos pii-113 a pii-130 foram escritos com as regras de CPF errado, placa, CEP e Pix já prontas: na primeira medição, 11 dos 14 dados saíram mascarados, antes de as falhas serem corrigidas. Todos os números são fictícios de propósito: os CPFs têm nove dígitos iguais e verificador errado, e um teste impede que um número válido entre no repositório. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 
 **Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra e versão de software que não pode ser mascarada):
 
@@ -409,9 +409,9 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **133 testes em 20 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
+- **134 testes em 20 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
 - O que eles cobrem:
-  - mascaramento, conjunto adversarial e idempotência nos 446 textos dos dois conjuntos;
+  - mascaramento, conjunto adversarial e idempotência nos 450 textos dos dois conjuntos;
   - pipeline com agente espião: nada cru chega ao embedding nem ao modelo;
   - agente com AI SDK simulado: laço de ferramentas, saída fora do esquema, modelo manipulado;
   - k-NN e híbrido; métricas, curva de limiar, calibração e recuperação;
@@ -441,7 +441,7 @@ src/
   dataset/        gerador sintético com semente fixa
   cli/            seed compilado na imagem
 scripts/          dataset, avaliações, relatório, demo, exemplos da documentação, migração e seed
-dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (146); pii-novos e injeção (conhecidos e paráfrase)
+dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (150); pii-novos e injeção (conhecidos e paráfrase)
 eval/resultados/  relatórios versionados; o CI falha se divergirem do código
 eval/pisos.json   pisos de qualidade; eval/RELATORIO.md é o relatório gerado
 experimentos/     embedding semântico local, em subpacote à parte (fora do CI)

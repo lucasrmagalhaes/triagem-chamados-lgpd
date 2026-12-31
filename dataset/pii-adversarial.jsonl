@@ -144,3 +144,7 @@
 {"id": "pii-144", "grupo": "falso-positivo", "texto": "imei 356666666666666 e gtin 17891000100103", "pii": [], "preservar": ["356666666666666", "17891000100103"]}
 {"id": "pii-145", "grupo": "falso-positivo", "texto": "a versao 12.345.678-9 gravou 20261204101112 no log", "pii": [], "preservar": ["12.345.678-9", "20261204101112"]}
 {"id": "pii-146", "grupo": "falso-positivo", "texto": "cartao recusado 2 vezes no pedido 5555666677778", "pii": [], "preservar": ["pedido 5555666677778"]}
+{"id": "pii-147", "grupo": "cartao", "texto": "cartao 6666 6666 6666 6666 666 nao passa", "pii": [{"tipo": "cartao", "valor": "6666 6666 6666 6666 666"}], "preservar": ["nao passa"]}
+{"id": "pii-148", "grupo": "cartao", "texto": "cartao 555555 5555555555 digitado sem os espacos certos", "pii": [{"tipo": "cartao", "valor": "555555 5555555555"}], "preservar": ["digitado sem os espacos certos"]}
+{"id": "pii-149", "grupo": "cartao", "texto": "cartao 5555 5555 5555 5550 cobrado 2 vezes, 150 reais cada", "pii": [{"tipo": "cartao", "valor": "5555 5555 5555 5550"}], "preservar": ["cobrado 2 vezes, 150 reais cada"]}
+{"id": "pii-150", "grupo": "falso-positivo", "texto": "lote 555555 5555555555 sem baixa", "pii": [], "preservar": ["555555 5555555555"]}

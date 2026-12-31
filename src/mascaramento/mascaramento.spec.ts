@@ -537,6 +537,34 @@ describe('cartao, RG e CNPJ', () => {
     expect(mascararTexto('5555 5555 5555 5555 10/12/2026').texto).toBe('[CARTAO_1] 10/12/2026');
   });
 
+  it('cartao de 19 digitos sai inteiro, e a divisao de 6 e 10 ou 13 digitos so depois de rotulo', () => {
+    for (const [texto, esperado] of [
+      ['cartao 6666 6666 6666 6666 666 recusado', 'cartao [CARTAO_1] recusado'],
+      ['cartao 6666-6666-6666-6666-666 recusado', 'cartao [CARTAO_1] recusado'],
+      ['cobraram no 6666.6666.6666.6666.666, estorna', 'cobraram no [CARTAO_1], estorna'],
+      ['6666 6666 6666 6666 666 val 13/99 cvv 000', '[CARTAO_1]'],
+      ['cartao 6666666666666666666 recusado', 'cartao [CARTAO_1] recusado'],
+      ['cartao 555555 5555555555 recusado', 'cartao [CARTAO_1] recusado'],
+      ['visa 555555-5555555555, val 13/99', 'visa [CARTAO_1]'],
+      ['cartao 666666 6666666666666 recusado', 'cartao [CARTAO_1] recusado'],
+      // O numero depois do cartao e valor ou quantidade, nao o fim dele.
+      ['cartao 5555 5555 5555 5555 150 reais', 'cartao [CARTAO_1] 150 reais'],
+      ['cartao 5555 5555 5555 5555 150,00', 'cartao [CARTAO_1] 150,00'],
+      ['cartao 5555 5555 5555 5555 120 caixas', 'cartao [CARTAO_1] 120 caixas'],
+    ]) {
+      expect(mascararTexto(texto).texto, texto).toBe(esperado);
+    }
+    for (const texto of [
+      'lote 555555 5555555555 sem baixa',
+      'o coletor leu 555555 5555555555',
+      'cartao recusado no pedido 555555 5555555555',
+      'rastreio 6666 6666 6666 6666 666 parado',
+      'grade 2000 3000 4000 5000 600',
+    ]) {
+      expect(detectarPii(texto), texto).toEqual([]);
+    }
+  });
+
   it('boleto, NF-e, codigo de barras, IMEI, data com hora e serie de medidas nao sao cartao nem CNPJ', () => {
     for (const texto of [
       '23793.38128 60000.000003 00000.000400 1 84340000010000',

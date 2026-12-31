@@ -23,13 +23,15 @@ export function cnpjValido(digitos: string): boolean {
 }
 
 const SEP_CARTAO = '[ .-]{1,2}';
-const QUATRO_POR_QUATRO = `\\d{4}(?:${SEP_CARTAO}\\d{4}){3}`;
+/** Tres digitos depois do cartao sao o fim de um de 19, menos quando sao valor ou quantidade: "150 reais". */
+const FIM_DE_19 = String.raw`(?:${SEP_CARTAO}\d{3}(?![\d.,/-]\d|\d)(?!\s?(?:%|x|(?:reais|real|vezes|contos?|parcelas|dias|itens|unidades|caixas|pe[cç]as|kg))(?![a-zà-ÿ])))?`;
+const QUATRO_POR_QUATRO = `\\d{4}(?:${SEP_CARTAO}\\d{4}){3}${FIM_DE_19}`;
 const AMEX_OU_DINERS = `\\d{4}${SEP_CARTAO}\\d{6}${SEP_CARTAO}\\d{4,5}`;
 /** Nao comeca nem termina no meio de um numero maior, como a chave da NF-e ou a linha digitavel do boleto. */
 const FORA_DE_NUMERO = String.raw`(?<!\d)(?<!\d[.,/-])(?<!\d{4} {1,2})`;
 const NAO_CONTINUA = String.raw`(?!\d)(?![ .-]{1,2}\d{4})`;
 const CARTAO = new RegExp(
-  `${FORA_DE_NUMERO}(?:(${QUATRO_POR_QUATRO}|${AMEX_OU_DINERS})${NAO_CONTINUA}|\\d{12,19}(?!\\d)|\\d{4}(?:${SEP_CARTAO}\\d{1,4}){2,4}${NAO_CONTINUA})`,
+  `${FORA_DE_NUMERO}(?:(${QUATRO_POR_QUATRO}|${AMEX_OU_DINERS})${NAO_CONTINUA}|\\d{12,19}(?!\\d)|\\d{6}${SEP_CARTAO}(?:\\d{13}|\\d{10})(?!\\d)|\\d{4}(?:${SEP_CARTAO}\\d{1,4}){2,4}${NAO_CONTINUA})`,
   'g',
 );
 const ROTULO_CARTAO =
@@ -48,7 +50,7 @@ const CVV_SOZINHO = new RegExp(`(?<![a-zà-ÿ])${CVV}`, 'gi');
 
 /** "1000 2000 3000 5000" e "2022 2023 2024 2025" sao medidas e anos. */
 function serieDeQuatro(valor: string): boolean {
-  const grupos = valor.split(/[ .-]+/);
+  const grupos = valor.split(/[ .-]+/).slice(0, 4);
   return (
     grupos.length === 4 && (grupos.every((g) => /^[1-9]\d?00$/.test(g)) || grupos.every((g) => /^20\d{2}$/.test(g)))
   );
@@ -58,7 +60,7 @@ function serieDeQuatro(valor: string): boolean {
  * Cartao pelo formato. Agrupado como no plastico, e comecando de 2 a 6 (as bandeiras em uso) ou com cara de Amex e
  * Diners, entra sem rotulo e com o Luhn errado. Os 16 digitos corridos tambem. Depois de palavra de codigo
  * ("rastreio", "boleto"), so entra agrupado e com o Luhn certo. Com "cartao" ou a bandeira antes, entram tambem 12 a
- * 19 digitos em outra divisao: codigo de barras (13) e GTIN-14 sem esse rotulo ficam no texto.
+ * 19 digitos em outra divisao, como 6 e 10: codigo de barras (13) e GTIN-14 sem esse rotulo ficam no texto.
  */
 export function cartoes(texto: string): Trecho[] {
   const achados: Trecho[] = [];
@@ -83,9 +85,10 @@ function ehCartao(valor: string, agrupado: boolean, texto: string, inicio: numbe
   const codigo = aposCodigo(texto.slice(0, inicio).replace(/erro/gi, 'deu '), inicio);
   const rotulado = ROTULO_CARTAO.test(texto.slice(Math.max(0, inicio - 44), inicio));
   if (rotulado && !codigo) return true;
-  const deBandeira = digitos.length === 16 ? /^[2-6]/.test(digitos) : /^3[4-9]/.test(digitos) && digitos.length < 16;
+  const deBandeira = digitos.length >= 16 ? /^[2-6]/.test(digitos) : /^3[4-9]/.test(digitos);
   if (!deBandeira || (!agrupado && !/^\d{15,16}$/.test(valor))) return false;
-  if (agrupado && luhnValido(digitos)) return true;
+  // Os tres ultimos de 19 podem ser o codigo de seguranca escrito sem dizer que e.
+  if (agrupado && (luhnValido(digitos) || luhnValido(digitos.slice(0, 16)))) return true;
   if (/[\p{L}\d_][-./#_]?$/u.test(texto.slice(Math.max(0, inicio - 2), inicio))) return false;
   // Quinze digitos corridos tambem sao IMEI: sem rotulo, precisam do verificador e do comeco da Amex.
   if (!agrupado && digitos.length === 15 && !(/^3[47]/.test(digitos) && luhnValido(digitos))) return false;
