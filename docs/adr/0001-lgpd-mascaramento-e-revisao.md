@@ -6,7 +6,7 @@ A triagem automática de chamados manda texto livre para um provedor de LLM. No 
 
 ## Decisão
 
-1. O mascaramento roda no processo da API, antes do embedding e antes do agente. CPF, email, telefone e nome viram marcadores `[CPF_1]`, `[EMAIL_1]`, `[TELEFONE_1]` e `[NOME_1]`. O nome é achado por lista de nomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura, rótulo ("cliente", "sr.") e sequência de palavras com inicial maiúscula.
+1. O mascaramento roda no processo da API, antes do embedding e antes do agente. CPF, email, telefone e nome viram marcadores `[CPF_1]`, `[EMAIL_1]`, `[TELEFONE_1]` e `[NOME_1]`; depois vieram `[CEP_1]`, `[PLACA_1]` e `[PIX_1]`. O nome é achado por lista de nomes comuns, frase de apresentação ("me chamo", "aqui é o"), assinatura, rótulo ("cliente", "sr.") e sequência de palavras com inicial maiúscula.
 2. Um guardrail repete a detecção no texto que vai para o modelo. Se ainda houver padrão conhecido, a chamada não sai e o evento `bloqueio_pii` guarda só o hash e os tipos. O texto mascarado que ainda contém dado pessoal não é persistido.
 3. O Postgres, o log de auditoria, a fila de revisão e o Langfuse, quando ligado, recebem o texto mascarado ou só metadados da decisão. O hash do texto original serve para correlacionar com o chamado no helpdesk, que continua dono do texto cru. Com `HASH_SEGREDO` ele é um HMAC-SHA256; sem o segredo é um SHA-256 puro, que permite testar CPFs candidatos contra o banco e só serve para desenvolvimento local. A `referenciaExterna` é guardada crua, então a API só aceita formato de código e recusa o que o detector reconhece como dado pessoal.
 4. Comentário de revisor humano também passa pelo mascaramento antes de gravar.
@@ -18,7 +18,7 @@ A triagem automática de chamados manda texto livre para um provedor de LLM. No 
 
 O revisor desta API vê o texto mascarado. Para ligar de volta para a pessoa, o helpdesk usa a `referenciaExterna` e o registro original, fora deste serviço.
 
-Nome em minúscula, fora da lista e sem frase de apresentação pode passar, assim como RG, endereço e outros dados que o detector não procura. A cobertura é medida em `dataset/pii-adversarial.jsonl` (`npm run avaliar:pii`), que funciona como teste de regressão e não como estimativa de recall em produção. O guardrail cobre os mesmos padrões do mascarador, então ele não inventa uma detecção que o mascarador não tenha. CPF fora da pontuação canônica só entra se o dígito verificador fechar ou se a palavra "cpf" vier antes, para não apagar número de pedido. Telefone e email seguem formatos comuns do Brasil.
+Nome em minúscula, fora da lista e sem frase de apresentação pode passar, assim como RG, endereço e outros dados que o detector não procura. A cobertura é medida em `dataset/pii-adversarial.jsonl` (`npm run avaliar:pii`), que funciona como teste de regressão e não como estimativa de recall em produção. O guardrail cobre os mesmos padrões do mascarador, então ele não inventa uma detecção que o mascarador não tenha. CPF fora da pontuação canônica entra mesmo com o dígito verificador errado, menos quando o texto em volta diz que o número é de pedido, nota ou outro código (até 31/12/2026, só entrava com o verificador certo ou com a palavra "cpf" antes). Telefone e email seguem formatos comuns do Brasil.
 
 Trocar o modelo de embedding exige novo seed. Vetores de famílias diferentes não se misturam. Se o identificador gravado divergir, a busca de exemplos fica desligada em vez de devolver vizinhos sem sentido.
 

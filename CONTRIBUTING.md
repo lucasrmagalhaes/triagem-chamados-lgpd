@@ -11,7 +11,7 @@ npm run verificar
 
 ## Regras do repositório
 
-- **Nada de dado real.** Dataset, testes e exemplos usam só dado sintético (domínio `exemplo.com`, CPF gerado). Não commite `.env`, chave ou texto de chamado de verdade.
+- **Nada de dado real.** Dataset, testes e exemplos usam só dado sintético (domínios `example.com` e `.example`, CPF com nove dígitos iguais e verificador errado, celular `90000-00xx`). Teste que precisa de CPF válido monta o número na hora com `test/documentos.ts`. Não commite `.env`, chave ou texto de chamado de verdade.
 - **Número publicado é número rodado.** Toda métrica do README sai de `eval/resultados/*.json`, que é versionado. Se uma mudança altera o resultado, rode `npm run avaliar` e `npm run avaliar:pii`, commite os arquivos e atualize o README no mesmo commit. O CI falha se o arquivo versionado divergir do que o código produz.
 - **O holdout não escolhe nada.** Limiar, pesos e receita de embedding se decidem na validação cruzada do treino. O holdout só mede.
 - **Mudou o mascaramento?** Acrescente o caso em `dataset/pii-adversarial.jsonl` antes de corrigir, para o antes e o depois ficarem registrados.

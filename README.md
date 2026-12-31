@@ -8,7 +8,7 @@
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 
 ![triagem baseline (holdout): 66,7% (40/60)](https://img.shields.io/badge/triagem%20baseline%20%28holdout%29-66%2C7%25%20%2840%2F60%29-yellow)
-![recall PII (regressão): 98,8% (83/84)](https://img.shields.io/badge/recall%20PII%20%28regress%C3%A3o%29-98%2C8%25%20%2883%2F84%29-brightgreen)
+![recall PII (regressão): 99,1% (114/115)](https://img.shields.io/badge/recall%20PII%20%28regress%C3%A3o%29-99%2C1%25%20%28114%2F115%29-brightgreen)
 ![recall PII (casos novos): 96,8% (30/31)](https://img.shields.io/badge/recall%20PII%20%28casos%20novos%29-96%2C8%25%20%2830%2F31%29-brightgreen)
 ![injeção barrada (conhecida): 90,9% (40/44)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28conhecida%29-90%2C9%25%20%2840%2F44%29-brightgreen)
 ![injeção barrada (paráfrase): 60,0% (12/20)](https://img.shields.io/badge/inje%C3%A7%C3%A3o%20barrada%20%28par%C3%A1frase%29-60%2C0%25%20%2812%2F20%29-yellow)
@@ -16,7 +16,7 @@
 
 Os badges de métrica saem de `eval/resultados/` (`npm run relatorio` imprime os valores) e um teste falha se divergirem. Detalhe em [eval/RELATORIO.md](eval/RELATORIO.md).
 
-API que classifica chamados de suporte escritos em português informal (categoria, prioridade e fila) e **mascara CPF, email, telefone e nome antes de qualquer embedding ou chamada de modelo**. O que o classificador não sustenta vai para uma fila de revisão humana, e toda decisão fica em um log de auditoria sem o texto original.
+API que classifica chamados de suporte escritos em português informal (categoria, prioridade e fila) e **mascara CPF, email, telefone, nome, CEP, placa e chave Pix antes de qualquer embedding ou chamada de modelo**. O que o classificador não sustenta vai para uma fila de revisão humana, e toda decisão fica em um log de auditoria sem o texto original.
 
 O cenário é o helpdesk interno de uma empresa fictícia de atacado. O sistema de chamados continua dono do texto original; este serviço devolve a triagem e guarda só a versão mascarada.
 
@@ -58,7 +58,7 @@ Colocar um LLM para ler chamados de suporte esbarra em três perguntas. O projet
 
 | Pergunta | Resposta no repositório | O que foi medido |
 | --- | --- | --- |
-| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira | Conjunto adversarial de 90 casos: recall de 0,988 (83/84), 100 de 100 trechos legítimos preservados |
+| O dado pessoal chega ao provedor do modelo? | Mascaramento antes do embedding e do agente, com uma checagem em cada fronteira | Conjunto adversarial de 130 casos: recall de 0,991 (114/115), 143 de 143 trechos legítimos preservados |
 | Quanto dá para automatizar sem errar a fila? | Limiar de confiança escolhido por validação cruzada; abaixo dele, revisão humana | Com meta de 90% de acerto, o melhor baseline automatiza 23% do holdout (13 certos em 14) |
 | O few-shot por vizinhos ajuda? | Busca vetorial medida sozinha, em holdout sem frase repetida do treino, com dois embeddings | Pouco: precisão@4 de 0,263 (hash) e 0,313 (modelo semântico local), contra 0,167 do acaso |
 
@@ -68,7 +68,7 @@ Colocar um LLM para ler chamados de suporte esbarra em três perguntas. O projet
 flowchart TD
   helpdesk[Sistema de chamados] -->|POST /chamados| guardas[Limite por IP e token Bearer]
   guardas --> valida[Validação Zod]
-  valida --> mascara["Mascaramento: CPF, email, telefone, nome"]
+  valida --> mascara["Mascaramento: CPF, email, telefone, nome, CEP, placa, Pix"]
   mascara --> guard{"Sobrou padrão conhecido?"}
   guard -->|sim| bloqueio["422 e evento bloqueio_pii"]
   guard -->|não| embed[Embedding do texto mascarado]
@@ -122,7 +122,7 @@ Requer Node.js 22 (`.nvmrc`). Há também um devcontainer.
 
 ```bash
 npm ci
-npm test              # 116 testes, incluindo Postgres com pgvector via PGlite
+npm test              # 126 testes, incluindo Postgres com pgvector via PGlite
 npm run demo          # sobe a API em memória e classifica três chamados de exemplo
 npm run avaliar       # avaliação local: reescreve eval/resultados/ultimo.json
 npm run avaliar:pii   # mascaramento nos conjuntos de regressão e de casos novos
@@ -141,7 +141,7 @@ Com a API no ar:
 curl -s localhost:3000/saude
 curl -s localhost:3000/chamados \
   -H 'content-type: application/json' \
-  -d '{"texto":"vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 390 533 447 05, qualquer coisa liga no 51 99876.5432. Att, Thiago Lima","referenciaExterna":"HD-1"}'
+  -d '{"texto":"vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 111 111 111 42, qualquer coisa liga no 51 90000.0002. Att, Thiago Lima","referenciaExterna":"HD-1"}'
 curl -s localhost:3000/revisao
 curl -s localhost:3000/openapi.json
 ```
@@ -180,20 +180,23 @@ O relatório completo, com intervalo de confiança por fatia e por categoria, co
 
 ### Mascaramento
 
-90 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
+130 casos escritos à mão em `dataset/pii-adversarial.jsonl`, com formatos que o gerador do dataset principal não produz. Mascarar metade de um dado conta como vazamento. Reproduzir: `npm run avaliar:pii`.
 
 | tipo | detector original | detector atual |
 | --- | --- | --- |
-| CPF | 0,471 (8/17) | 1,000 (17/17) |
-| email | 0,818 (9/11) | 1,000 (11/11) |
-| telefone | 0,441 (15/34) | 1,000 (34/34) |
+| CPF | 0,231 (6/26) | 1,000 (26/26) |
+| email | 0,688 (11/16) | 1,000 (16/16) |
+| telefone | 0,385 (15/39) | 1,000 (39/39) |
 | nome | 0,182 (4/22) | 0,955 (21/22) |
-| **recall total** | **0,429 (36/84)** | **0,988 (83/84)** |
-| trechos legítimos preservados | 93/100 | 100/100 |
+| CEP | 0,000 (0/4) | 1,000 (4/4) |
+| placa | 0,000 (0/5) | 1,000 (5/5) |
+| Pix | 0,000 (0/3) | 1,000 (3/3) |
+| **recall total** | **0,313 (36/115)** | **0,991 (114/115)** |
+| trechos legítimos preservados | 136/143 | 143/143 |
 
-A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 13 acrescentados depois (telefone colado a pontuação e número colado a email, entre eles) foram medidos com o detector daquele commit.
+A coluna do detector original foi medida no mesmo conjunto: os 77 primeiros casos estão registrados no commit `b3f1091`, e os 53 acrescentados depois (telefone colado a pontuação, CPF digitado errado, placa, CEP e Pix, entre eles) foram medidos com o detector daquele commit.
 
-**Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 90 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
+**Como ler.** O conjunto foi escrito por quem corrigiu o detector, com os limites conhecidos em mente. É um teste de regressão: garante que estes 130 casos não voltam a vazar. Não é uma estimativa de recall em chamados reais. Os 18 últimos foram escritos com as regras já prontas: na primeira medição, 11 dos 14 dados saíram mascarados, antes de as falhas serem corrigidas. Todos os números são fictícios de propósito: os CPFs têm nove dígitos iguais e verificador errado, e um teste impede que um número válido entre no repositório. Regras, exemplos reais de entrada e saída e a lista do que passa estão em [docs/MASCARAMENTO.md](docs/MASCARAMENTO.md).
 
 **Casos novos.** `dataset/pii-novos.jsonl` tem 34 casos escritos depois, sem ajustar o detector a eles (formatos como `+55 (11)`, `0xx21`, `[at]`/`[dot]`, CPF com barra, CNPJ e versão de software que não podem ser mascarados):
 
@@ -293,7 +296,7 @@ As que mais pesam. A lista completa está em [docs/LIMITACOES.md](docs/LIMITACOE
 
 - **Nenhum LLM foi executado.** O agente com AI SDK roda só nos testes, com modelo simulado. Não há número de qualidade, custo ou latência de modelo.
 - **O dataset é sintético e o holdout tem 60 itens.** Os números medem o código neste conjunto, não o desempenho em chamados reais.
-- **O mascaramento é por regras.** Nome em minúscula fora da lista passa; RG, endereço e cartão não são procurados. O recall de 0,988 é de um conjunto de regressão.
+- **O mascaramento é por regras.** Nome em minúscula fora da lista passa; RG, nome de rua e cartão não são procurados. O recall de 0,991 é de um conjunto de regressão.
 - **Injeção de prompt ainda fura em parafrase e ofuscação.** Há um detector de padrões conhecidos (além da fila pela política e do texto delimitado). Contra um modelo simulado que obedece a tudo, 4 de 44 ataques conhecidos saíram automatizados e 8 de 20 por paráfrase, digitação ou injeção indireta (`npm run avaliar:injecao`); nenhum dos 26 chamados legítimos foi marcado por engano. Não foi medido contra um modelo de verdade.
 - **Terraform nunca rodou.** Docker e Postgres 16 com pgvector rodam em `make demo-docker` e no job `docker` do CI; os testes usam PGlite.
 - **Sem operação de produção:** triagem síncrona dentro da requisição, token único, limite em memória, sem expurgo de dados.
@@ -401,9 +404,9 @@ Antes de aplicar:
 
 ## Testes e CI
 
-- **116 testes em 19 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
+- **126 testes em 20 arquivos**, sem rede. Cobertura de linhas perto de 94%, com piso de 85% no `vitest.config.mts`.
 - O que eles cobrem:
-  - mascaramento, conjunto adversarial e idempotência nos 390 textos dos dois conjuntos;
+  - mascaramento, conjunto adversarial e idempotência nos 430 textos dos dois conjuntos;
   - pipeline com agente espião: nada cru chega ao embedding nem ao modelo;
   - agente com AI SDK simulado: laço de ferramentas, saída fora do esquema, modelo manipulado;
   - k-NN e híbrido; métricas, curva de limiar, calibração e recuperação;
@@ -433,7 +436,7 @@ src/
   dataset/        gerador sintético com semente fixa
   cli/            seed compilado na imagem
 scripts/          dataset, avaliações, relatório, demo, exemplos da documentação, migração e seed
-dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (90); pii-novos e injeção (conhecidos e paráfrase)
+dataset/          chamados.jsonl (300) e pii-adversarial.jsonl (130); pii-novos e injeção (conhecidos e paráfrase)
 eval/resultados/  relatórios versionados; o CI falha se divergirem do código
 eval/pisos.json   pisos de qualidade; eval/RELATORIO.md é o relatório gerado
 experimentos/     embedding semântico local, em subpacote à parte (fora do CI)
