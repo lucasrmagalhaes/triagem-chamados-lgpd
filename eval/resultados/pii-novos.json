@@ -36,6 +36,21 @@
       "mascarados": 0,
       "recall": 0
     },
+    "cartao": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "rg": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cnpj": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
     "total": {
       "total": 31,
       "mascarados": 30,

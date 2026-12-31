@@ -11,7 +11,7 @@ import {
   type Trecho,
 } from './formatos';
 
-export const TIPOS_PII = ['cpf', 'email', 'telefone', 'nome', 'cep', 'placa', 'pix'] as const;
+export const TIPOS_PII = ['cpf', 'email', 'telefone', 'nome', 'cep', 'placa', 'pix', 'cartao', 'rg', 'cnpj'] as const;
 export type TipoPii = (typeof TIPOS_PII)[number];
 
 export type OcorrenciaPii = {
@@ -35,12 +35,18 @@ const ROTULO: Record<TipoPii, string> = {
   cep: 'CEP',
   placa: 'PLACA',
   pix: 'PIX',
+  cartao: 'CARTAO',
+  rg: 'RG',
+  cnpj: 'CNPJ',
 };
 
 const PRIORIDADE_TIPO: Record<TipoPii, number> = {
-  pix: 7,
-  email: 6,
-  cpf: 5,
+  pix: 10,
+  cartao: 9,
+  cnpj: 8,
+  email: 7,
+  cpf: 6,
+  rg: 5,
   cep: 4,
   telefone: 3,
   placa: 2,

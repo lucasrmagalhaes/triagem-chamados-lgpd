@@ -4,9 +4,10 @@ import { avaliarMascaramento, lerCasosPii, type ResumoPii } from '../src/avaliac
 import { TIPOS_PII } from '../src/mascaramento/mascaramento';
 
 /**
- * Dois conjuntos, dois arquivos:
+ * Tres conjuntos, tres arquivos:
  * - pii.json: o conjunto de regressao (130 casos), escrito por quem corrigiu o detector;
  * - pii-novos.json: casos escritos depois, sem ajustar o detector a eles. E o numero mais honesto dos dois.
+ * - pii-documentos.json: cartao, RG, CNPJ e CPF perto de pedido, escritos antes das regras e medidos uma vez depois.
  */
 const destino = path.join(process.cwd(), 'eval/resultados');
 mkdirSync(destino, { recursive: true });
@@ -14,6 +15,7 @@ mkdirSync(destino, { recursive: true });
 const conjuntos = [
   { nome: 'regressao', dataset: 'pii-adversarial.jsonl', saida: 'pii.json' },
   { nome: 'novos', dataset: 'pii-novos.jsonl', saida: 'pii-novos.json' },
+  { nome: 'documentos', dataset: 'pii-documentos.jsonl', saida: 'pii-documentos.json' },
 ];
 
 for (const conjunto of conjuntos) {

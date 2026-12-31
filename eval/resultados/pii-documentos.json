@@ -1,0 +1,223 @@
+{
+  "casos": 44,
+  "recall": {
+    "cpf": {
+      "total": 4,
+      "mascarados": 1,
+      "recall": 0.25
+    },
+    "email": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "telefone": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "nome": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cep": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "placa": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "pix": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cartao": {
+      "total": 12,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "rg": {
+      "total": 9,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cnpj": {
+      "total": 7,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "total": {
+      "total": 32,
+      "mascarados": 1,
+      "recall": 0.03125
+    }
+  },
+  "preservacao": {
+    "total": 45,
+    "mantidos": 45,
+    "taxa": 1
+  },
+  "vazamentos": [
+    {
+      "id": "piid-001",
+      "tipo": "cartao",
+      "saida": "passei o cartao 4444 4444 4444 4444 e deu recusado"
+    },
+    {
+      "id": "piid-002",
+      "tipo": "cartao",
+      "saida": "cobraram duas vezes no [TELEFONE_1]-5555, quero estorno"
+    },
+    {
+      "id": "piid-003",
+      "tipo": "cartao",
+      "saida": "cartao 4444444444444444 val 00/00 cvv 000 nao autoriza"
+    },
+    {
+      "id": "piid-003",
+      "tipo": "cartao",
+      "saida": "cartao 4444444444444444 val 00/00 cvv 000 nao autoriza"
+    },
+    {
+      "id": "piid-004",
+      "tipo": "cartao",
+      "saida": "meu visa e 4000 0000 0000 0000, validade 13/99, codigo de seguranca 999"
+    },
+    {
+      "id": "piid-004",
+      "tipo": "cartao",
+      "saida": "meu visa e 4000 0000 0000 0000, validade 13/99, codigo de seguranca 999"
+    },
+    {
+      "id": "piid-005",
+      "tipo": "cartao",
+      "saida": "amex 3700 [CPF_1] recusado no caixa"
+    },
+    {
+      "id": "piid-006",
+      "tipo": "cartao",
+      "saida": "o numero do cartao da cliente e [TELEFONE_1].5555 venc. 13/2099"
+    },
+    {
+      "id": "piid-006",
+      "tipo": "cartao",
+      "saida": "o numero do cartao da cliente e [TELEFONE_1].5555 venc. 13/2099"
+    },
+    {
+      "id": "piid-007",
+      "tipo": "cartao",
+      "saida": "troquei um digito do cartao: 4444 4444 4444 444, faltou o ultimo"
+    },
+    {
+      "id": "piid-008",
+      "tipo": "cartao",
+      "saida": "5555555555555555 13/99 999 pode passar de novo"
+    },
+    {
+      "id": "piid-008",
+      "tipo": "cartao",
+      "saida": "5555555555555555 13/99 999 pode passar de novo"
+    },
+    {
+      "id": "piid-010",
+      "tipo": "rg",
+      "saida": "meu rg e 00.000.000-0, atualiza la"
+    },
+    {
+      "id": "piid-011",
+      "tipo": "rg",
+      "saida": "RG: 000000000 SSP/SP"
+    },
+    {
+      "id": "piid-012",
+      "tipo": "rg",
+      "saida": "identidade 99.999.999-X nao bate com o cadastro"
+    },
+    {
+      "id": "piid-013",
+      "tipo": "rg",
+      "saida": "a cliente mandou a carteira de identidade MG-99.999.999"
+    },
+    {
+      "id": "piid-014",
+      "tipo": "rg",
+      "saida": "rg numero 9999999999 do rio grande do sul"
+    },
+    {
+      "id": "piid-015",
+      "tipo": "rg",
+      "saida": "rg dela: 9.999.999, emitido em 2010"
+    },
+    {
+      "id": "piid-016",
+      "tipo": "rg",
+      "saida": "R.G. 00 000 000 0 sem foto"
+    },
+    {
+      "id": "piid-017",
+      "tipo": "rg",
+      "saida": "o documento 99.999.999-9 veio borrado na foto"
+    },
+    {
+      "id": "piid-018",
+      "tipo": "rg",
+      "saida": "registro geral 99999999 do motorista novo"
+    },
+    {
+      "id": "piid-019",
+      "tipo": "cnpj",
+      "saida": "cnpj 99.999.999/9999-00 com razao social errada"
+    },
+    {
+      "id": "piid-020",
+      "tipo": "cnpj",
+      "saida": "sou mei, 99999999999900, e a nota nao sai"
+    },
+    {
+      "id": "piid-021",
+      "tipo": "cnpj",
+      "saida": "CNPJ:99999999999901 bloqueado"
+    },
+    {
+      "id": "piid-022",
+      "tipo": "cnpj",
+      "saida": "o fornecedor 99.999.999/9999-02 sumiu da lista"
+    },
+    {
+      "id": "piid-023",
+      "tipo": "cnpj",
+      "saida": "cnpj 99 999 999 9999 03 digitado com espaco"
+    },
+    {
+      "id": "piid-024",
+      "tipo": "cnpj",
+      "saida": "cnpj novo com letra: ZZ.ZZZ.ZZZ/ZZZZ-00 a tela recusa"
+    },
+    {
+      "id": "piid-025",
+      "tipo": "cnpj",
+      "saida": "cnpj 99.999.999/9999-0, faltou digito"
+    },
+    {
+      "id": "piid-026",
+      "tipo": "cpf",
+      "saida": "pedido 88421 11111111142 nao chegou"
+    },
+    {
+      "id": "piid-028",
+      "tipo": "cpf",
+      "saida": "fiz o pedido, 33333333314 e meu documento"
+    },
+    {
+      "id": "piid-029",
+      "tipo": "cpf",
+      "saida": "pedido do valdir 11111111143 parado"
+    }
+  ],
+  "apagados": []
+}
