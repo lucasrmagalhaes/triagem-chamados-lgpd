@@ -12,6 +12,6 @@ describe('embedding local', () => {
     expect(similaridadeCosseno(senha, acesso)).toBeGreaterThan(similaridadeCosseno(senha, boleto));
 
     const servico = new ServicoEmbedding('local', 'openai/text-embedding-3-small');
-    await expect(servico.embed('cpf 390.533.447-05')).rejects.toThrow(/dados pessoais/i);
+    await expect(servico.embed('cpf 111.111.111-42')).rejects.toThrow(/dados pessoais/i);
   });
 });

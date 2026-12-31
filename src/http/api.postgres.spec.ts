@@ -9,10 +9,10 @@ import { BancoPostgres } from '../persistencia/postgres';
 import { esquemaChamadoResposta, esquemaEventoAuditoria } from './contrato';
 
 /**
- * Dois grupos vizinhos do CPF do teste, com ou sem separador. Procurar um grupo so ("529") acusa vazamento
+ * Tres grupos vizinhos do CPF do teste, com ou sem separador. Procurar um grupo so ("222") acusa vazamento
  * onde nao ha: o UUID e o hash do chamado sao sorteados a cada execucao e de vez em quando contem esses digitos.
  */
-const CPF_CRU = /529\D{0,3}982|982\D{0,3}247/;
+const CPF_CRU = /222\D{0,3}222\D{0,3}222/;
 
 describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
   let url: string;
@@ -49,7 +49,7 @@ describe('API HTTP sobre Postgres com pgvector (PGlite)', () => {
       expect(saude).toMatchObject({ banco: 'postgres', exemplos: 'pronto', agente: 'hibrido-local' });
 
       const resposta = await postar(`${primeira.base}/chamados`, {
-        texto: 'meu login nao aceita a senha desde ontem de manha. cpf 529 982 247 25',
+        texto: 'meu login nao aceita a senha desde ontem de manha. cpf 222 222 222 05',
         referenciaExterna: 'HD-77',
       });
       expect(resposta.status).toBe(201);

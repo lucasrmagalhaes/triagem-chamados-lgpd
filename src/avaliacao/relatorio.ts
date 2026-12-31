@@ -264,8 +264,8 @@ function secaoPii(regressao: ResumoPii, novos: ResumoPii): string {
       rotulo,
       fracao(a.mascarados, a.total),
       ic(a.mascarados, a.total),
-      fracao(b.mascarados, b.total),
-      ic(b.mascarados, b.total),
+      b.total === 0 ? 'sem casos' : fracao(b.mascarados, b.total),
+      b.total === 0 ? '' : ic(b.mascarados, b.total),
     ];
   };
   const vazamentos = [

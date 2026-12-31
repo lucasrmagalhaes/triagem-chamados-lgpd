@@ -19,7 +19,7 @@ describe('agente com AI SDK', () => {
       classificarComSdk({
         model,
         modeloId: 'mock',
-        textoMascarado: 'cpf 390.533.447-05 no login',
+        textoMascarado: 'cpf 111.111.111-42 no login',
         exemplos: [],
         buscarMais: async () => [],
         telemetria: false,
@@ -80,7 +80,7 @@ describe('agente com AI SDK', () => {
                 toolCallId: 'c1',
                 toolName: 'buscar_exemplos',
                 // O modelo "inventa" um CPF na consulta: a ferramenta precisa mascarar antes de buscar.
-                input: JSON.stringify({ consulta: 'boleto vencido do cpf 529.982.247-25' }),
+                input: JSON.stringify({ consulta: 'boleto vencido do cpf 222.222.222-05' }),
               },
               {
                 type: 'tool-call',
@@ -103,7 +103,7 @@ describe('agente com AI SDK', () => {
                 prioridade: 'alta',
                 fila: 'fila_financeiro',
                 confianca: 0.9,
-                justificativa: 'boleto do titular 529.982.247-25 sem baixa',
+                justificativa: 'boleto do titular 222.222.222-05 sem baixa',
               }),
             },
           ],
@@ -140,12 +140,12 @@ describe('agente com AI SDK', () => {
     expect(consultas).toEqual(['boleto vencido do cpf [CPF_1]']);
     expect(prompts[1]).toContain('fila_financeiro');
     // O CPF so existe na chamada que o proprio modelo simulado escreveu; nada do nosso lado o repete.
-    expect(prompts[0]).not.toContain('529');
-    expect(prompts[1].split('"role":"tool"')[1]).not.toContain('529');
+    expect(prompts[0]).not.toContain('222.222');
+    expect(prompts[1].split('"role":"tool"')[1]).not.toContain('222.222');
     // O chamado nao consegue fechar o proprio delimitador.
     expect(prompts[0].match(/<\/chamado>/g)).toHaveLength(2);
     expect(resultado.fila).toBe('fila_financeiro');
-    expect(resultado.justificativa).not.toContain('529');
+    expect(resultado.justificativa).not.toContain('222.222');
     expect(resultado.exemplosUsados).toEqual(['ch-0001']);
     expect(resultado.tokensEntrada).toBe(20);
   });

@@ -27,10 +27,11 @@ Executado depois da primeira versão desta lista: `docker build` e `docker compo
 Detalhe e exemplos reais em [MASCARAMENTO.md](MASCARAMENTO.md#limites).
 
 - Nome em minúscula, fora da lista e sem frase de apresentação passa ("quem abriu foi o kevin").
-- RG, endereço, data de nascimento, cartão e chave Pix aleatória não são procurados.
-- Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF; código com cara de telefone vira telefone.
+- RG, nome de rua, data de nascimento, cartão e CNPJ não são procurados.
+- CPF com dígito errado logo depois de "pedido", "nota" e parecidos passa. Placa antiga, chave Pix aleatória e telefone só com dígitos e sem DDD dependem de um rótulo antes.
+- Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF; código com cara de telefone vira telefone; matrícula ou sequência de 11 dígitos vira CPF.
 - O guardrail usa o mesmo detector: barra caminho de código que esqueça de mascarar, não formato desconhecido.
-- O recall de 0,988 é de um conjunto de regressão de 90 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31).
+- O recall de 0,991 é de um conjunto de regressão de 130 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31), sem placa, CEP nem Pix entre eles.
 - Sem `HASH_SEGREDO`, o `hashOriginal` é um SHA-256 puro e permite testar CPFs candidatos por força bruta.
 - Mascarar não é anonimizar: o contexto ainda pode identificar a pessoa.
 

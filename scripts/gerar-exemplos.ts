@@ -91,7 +91,7 @@ async function main(): Promise<void> {
       caminho: '/chamados',
       corpo: {
         texto:
-          'vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 390 533 447 05, qualquer coisa liga no 51 99876.5432. Att, Thiago Lima',
+          'vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 111 111 111 42, qualquer coisa liga no 51 90000.0002. Att, Thiago Lima',
         referenciaExterna: 'HD-1',
       },
     });
@@ -104,7 +104,7 @@ async function main(): Promise<void> {
         categoria: 'acesso',
         prioridade: 'alta',
         fila: 'fila_acessos',
-        comentario: 'liguei para o Thiago Lima no 51 99876.5432, era senha expirada',
+        comentario: 'liguei para o Thiago Lima no 51 90000.0002, era senha expirada',
       },
     });
     await rodar({
@@ -134,7 +134,7 @@ async function main(): Promise<void> {
       nota: '`referenciaExterna` é guardada crua, então só aceita formato de código.',
       metodo: 'POST',
       caminho: '/chamados',
-      corpo: { texto: 'a senha do portal nao aceita desde ontem', referenciaExterna: 'joao.silva@exemplo.com' },
+      corpo: { texto: 'a senha do portal nao aceita desde ontem', referenciaExterna: 'joao.silva@example.com' },
     });
     await rodar({ titulo: 'Id que não é UUID', metodo: 'GET', caminho: '/chamados/1%27%20OR%201=1' });
     await rodar({

@@ -33,12 +33,13 @@ const CONECTORES = new Set(['da', 'de', 'do', 'das', 'dos']);
 
 /**
  * Criterio duro: mascarar metade de um dado conta como vazamento.
- * - cpf e telefone: nenhum grupo de 3 ou mais digitos do valor pode sobrar;
- * - email: a parte antes do @ nao pode sobrar;
+ * - cpf, telefone e cep: nenhum grupo de 3 ou mais digitos do valor pode sobrar;
+ * - email: a parte antes do @, escrito ou por extenso, nao pode sobrar;
+ * - placa e pix: nenhum grupo de 3 ou mais letras ou digitos pode sobrar;
  * - nome: nenhuma palavra do nome (fora "de", "da"...) pode sobrar.
  */
 export function vazou(tipo: TipoPii, valor: string, mascarado: string): boolean {
-  if (tipo === 'cpf' || tipo === 'telefone') {
+  if (tipo === 'cpf' || tipo === 'telefone' || tipo === 'cep') {
     return valor
       .split(/\D+/)
       .filter((grupo) => grupo.length >= 3)
@@ -46,8 +47,14 @@ export function vazou(tipo: TipoPii, valor: string, mascarado: string): boolean 
   }
   const saida = normalizar(mascarado);
   if (tipo === 'email') {
-    const local = normalizar(valor).split(/\s*(?:@|\barroba\b)\s*/)[0];
+    const local = normalizar(valor).split(/\s*(?:[([{]\s*(?:@|arroba|at)\s*[)\]}]|@|\barroba\b)\s*/)[0];
     return saida.includes(local);
+  }
+  if (tipo === 'placa' || tipo === 'pix') {
+    return normalizar(valor)
+      .split(/[^a-z0-9]+/)
+      .filter((grupo) => grupo.length >= 3)
+      .some((grupo) => saida.includes(grupo));
   }
   return normalizar(valor)
     .split(/[^a-z]+/)

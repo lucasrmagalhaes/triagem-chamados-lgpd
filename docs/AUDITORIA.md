@@ -80,6 +80,6 @@ Releitura do repositório só como leitor: o que alguém entende em cinco minuto
 
 ## Revisão de 23/12/2026
 
-- **Teste que falhava ao acaso.** O teste com Postgres procurava os grupos do CPF (`529`, `982`, `247`) soltos no JSON inteiro, que traz um UUID e um hash sorteados. Em 200 mil sorteios, 5,95% continham um desses grupos sem vazamento nenhum. A checagem agora procura dois grupos vizinhos.
+- **Teste que falhava ao acaso.** O teste com Postgres procurava os grupos de três dígitos do CPF soltos no JSON inteiro, que traz um UUID e um hash sorteados. Em 200 mil sorteios, 5,95% continham um desses grupos sem vazamento nenhum. A checagem agora procura dois grupos vizinhos.
 - **`docs/EXEMPLOS.md` estava atrás do código.** Faltavam `motivosRevisao` e `sinaisInjecao`, e o passo do CI que compara o arquivo com a saída gerada falharia.
-- **CPF com hífen em todos os separadores** (`390-533-447-05`) e email com `(arroba)` passavam sem máscara. Os dois entraram nas regras, com teste também para o caso contrário: protocolo de 11 dígitos em que o dígito verificador não fecha continua no texto.
+- **CPF com hífen em todos os separadores** (`111-111-111-42`) e email com `(arroba)` passavam sem máscara. Os dois entraram nas regras, com teste também para o caso contrário: protocolo de 11 dígitos em que o dígito verificador não fecha continua no texto. (Os números deste documento foram trocados depois por fictícios.)

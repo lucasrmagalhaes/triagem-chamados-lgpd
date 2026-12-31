@@ -5,7 +5,7 @@ import { TIPOS_PII } from '../src/mascaramento/mascaramento';
 
 /**
  * Dois conjuntos, dois arquivos:
- * - pii.json: o conjunto de regressao (90 casos), escrito por quem corrigiu o detector;
+ * - pii.json: o conjunto de regressao (130 casos), escrito por quem corrigiu o detector;
  * - pii-novos.json: casos escritos depois, sem ajustar o detector a eles. E o numero mais honesto dos dois.
  */
 const destino = path.join(process.cwd(), 'eval/resultados');
@@ -26,6 +26,7 @@ function imprimir(nome: string, resumo: ResumoPii): void {
   console.log(`# ${nome}: ${resumo.casos} casos`);
   for (const tipo of [...TIPOS_PII, 'total' as const]) {
     const item = resumo.recall[tipo];
+    if (item.total === 0) continue;
     console.log(`${tipo.padEnd(9)} recall=${item.recall.toFixed(3)} (${item.mascarados}/${item.total})`);
   }
   const { preservacao } = resumo;
