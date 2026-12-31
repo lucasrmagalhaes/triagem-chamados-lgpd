@@ -1,19 +1,19 @@
 {
-  "casos": 90,
+  "casos": 130,
   "recall": {
     "cpf": {
-      "total": 17,
-      "mascarados": 17,
+      "total": 26,
+      "mascarados": 26,
       "recall": 1
     },
     "email": {
-      "total": 11,
-      "mascarados": 11,
+      "total": 16,
+      "mascarados": 16,
       "recall": 1
     },
     "telefone": {
-      "total": 34,
-      "mascarados": 34,
+      "total": 39,
+      "mascarados": 39,
       "recall": 1
     },
     "nome": {
@@ -21,15 +21,30 @@
       "mascarados": 21,
       "recall": 0.9545454545454546
     },
+    "cep": {
+      "total": 4,
+      "mascarados": 4,
+      "recall": 1
+    },
+    "placa": {
+      "total": 5,
+      "mascarados": 5,
+      "recall": 1
+    },
+    "pix": {
+      "total": 3,
+      "mascarados": 3,
+      "recall": 1
+    },
     "total": {
-      "total": 84,
-      "mascarados": 83,
-      "recall": 0.9880952380952381
+      "total": 115,
+      "mascarados": 114,
+      "recall": 0.991304347826087
     }
   },
   "preservacao": {
-    "total": 100,
-    "mantidos": 100,
+    "total": 143,
+    "mantidos": 143,
     "taxa": 1
   },
   "vazamentos": [

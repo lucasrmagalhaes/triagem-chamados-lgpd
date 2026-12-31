@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Categoria, Prioridade, TipoAmostra } from '../dominio/taxonomia';
 import { CATEGORIAS } from '../dominio/taxonomia';
 import type { ChamadoRotulado } from '../dominio/esquema';
-import { cpfValido, detectarPii } from '../mascaramento/mascaramento';
+import { detectarPii } from '../mascaramento/mascaramento';
 import { NOMES_SINTETICOS } from '../mascaramento/mascaramento';
 import { filaPorPolitica } from '../agente/politica';
 import { AMBIGUO, ASIDES, CONTEXTOS, FECHOS, LEXICO, PARAFRASE, RELATO, SAUDACOES } from './frases';
@@ -243,7 +243,7 @@ function sortearPii(aleatorio: () => number): string {
     primeiro === 'ana' || primeiro === 'maria' || primeiro === 'camila' || primeiro === 'juliana' ? 'a' : 'o';
   const nome = `${primeiro} ${escolher(NOMES_SINTETICOS.sobrenomes, aleatorio)}`;
   const cpf = gerarCpf(aleatorio);
-  const email = `${nome.replace(/\s+/g, '.').toLowerCase()}${Math.floor(aleatorio() * 80)}@exemplo.com`;
+  const email = `${nome.replace(/\s+/g, '.').toLowerCase()}${Math.floor(aleatorio() * 80)}@example.com`;
   const telefone = gerarTelefone(aleatorio);
   const modo = Math.floor(aleatorio() * 4);
   if (modo === 0) return ` meu cpf e ${cpf}.`;
@@ -252,28 +252,28 @@ function sortearPii(aleatorio: () => number): string {
   return ` aqui e ${artigo} ${nome}, cpf ${cpf}, email ${email}, telefone ${telefone}.`;
 }
 
+/**
+ * CPF que nao e de ninguem: os nove primeiros digitos sao iguais e o verificador esta errado. O unico verificador que
+ * fecha com nove digitos iguais e o proprio digito, e a Receita nao emite CPF de 11 digitos iguais. Trocar so o
+ * verificador de um numero sorteado nao bastaria: com os nove primeiros da para calcular o CPF de alguem.
+ * O 9 fica de fora porque "999999999.." sem pontuacao tem cara de celular.
+ */
 export function gerarCpf(aleatorio: () => number): string {
-  const base = Array.from({ length: 9 }, () => Math.floor(aleatorio() * 10));
-  if (base.every((digito) => digito === base[0])) base[0] = (base[0] + 1) % 10;
-  const d1 = digitoCpf(base);
-  const d2 = digitoCpf([...base, d1]);
-  const digitos = [...base, d1, d2].join('');
-  if (!cpfValido(digitos)) throw new Error('gerador de CPF produziu numero invalido');
+  const sorteio = Array.from({ length: 9 }, () => aleatorio());
+  const repetido = Math.floor(sorteio[0] * 9);
+  let verificador = Math.floor(sorteio[1] * 100);
+  if (verificador === repetido * 11) verificador += 1;
+  const digitos = `${String(repetido).repeat(9)}${String(verificador).padStart(2, '0')}`;
   if (aleatorio() < 0.5)
     return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
   return digitos;
 }
 
-function digitoCpf(nums: number[]): number {
-  let soma = 0;
-  for (let i = 0; i < nums.length; i += 1) soma += nums[i] * (nums.length + 1 - i);
-  const resto = (soma * 10) % 11;
-  return resto === 10 ? 0 : resto;
-}
-
 function gerarTelefone(aleatorio: () => number): string {
   const ddd = escolher(DDDS, aleatorio);
-  const corpo = Array.from({ length: 8 }, () => Math.floor(aleatorio() * 10)).join('');
+  const sorteio = Array.from({ length: 8 }, () => Math.floor(aleatorio() * 10)).join('');
+  // Numero evidentemente ficticio: so os quatro ultimos digitos variam.
+  const corpo = `0000${sorteio.slice(4)}`;
   const modo = Math.floor(aleatorio() * 3);
   if (modo === 0) return `(${ddd}) 9${corpo.slice(0, 4)}-${corpo.slice(4)}`;
   if (modo === 1) return `+55 ${ddd} 9${corpo.slice(0, 4)}-${corpo.slice(4)}`;

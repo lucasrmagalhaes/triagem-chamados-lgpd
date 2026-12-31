@@ -6,7 +6,7 @@ import { BancoMemoria } from '../persistencia/memoria';
 import { PipelineTriagem, TriagemService } from './pipeline';
 
 const TEXTO =
-  'aqui e o Joao Silva, nao consigo login e a senha falha. fico no aguardo. cpf 390.533.447-05 email joao.silva@exemplo.com fone (11) 98888-7777';
+  'aqui e o Joao Silva, nao consigo login e a senha falha. fico no aguardo. cpf 111.111.111-42 email joao.silva@example.com fone (11) 90000-0001';
 
 describe('pipeline de triagem', () => {
   it('mascara antes do embedding e do agente e manda confianca baixa para revisao', async () => {
@@ -51,9 +51,9 @@ describe('pipeline de triagem', () => {
     expect(chamado.filaEfetiva).toBe('fila_revisao');
     expect(chamado.filaPrevista).toBe('fila_acessos');
     expect(chamado.tiposPii).toEqual(expect.arrayContaining(['cpf', 'email', 'telefone', 'nome']));
-    expect(bruto).not.toMatch(/39053344705|390\.533\.447-05/);
+    expect(bruto).not.toMatch(/11111111142|111\.111\.111-42/);
     expect(bruto).not.toMatch(/joao\.silva@exemplo\.com/i);
-    expect(bruto).not.toMatch(/98888/);
+    expect(bruto).not.toMatch(/90000-0001/);
     expect(bruto).not.toMatch(/joao silva/i);
     expect(auditoria[0]?.evento).toBe('encaminhado_revisao');
     expect(auditoria[0]?.detalhe).not.toHaveProperty('texto');

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { postar, subir } from '../../test/api';
 import { esquemaChamadoResposta, esquemaErro, esquemaEventoAuditoria, esquemaSaude } from './contrato';
 
-const TEXTO_REVISAO = 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 390.533.447-05';
+const TEXTO_REVISAO = 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 111.111.111-42';
 
 describe('contrato da API', () => {
   let base: string;

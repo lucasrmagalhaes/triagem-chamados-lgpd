@@ -88,7 +88,7 @@ POST /chamados
 Content-Type: application/json
 
 {
-  "texto": "vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 390 533 447 05, qualquer coisa liga no 51 99876.5432. Att, Thiago Lima",
+  "texto": "vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 111 111 111 42, qualquer coisa liga no 51 90000.0002. Att, Thiago Lima",
   "referenciaExterna": "HD-1"
 }
 ```
@@ -99,7 +99,7 @@ Resposta: `201`
 {
   "id": "00000000-0000-4000-8000-000000000002",
   "referenciaExterna": "HD-1",
-  "hashOriginal": "d4c097eecfa302dbd90844970a25750fc024121528b1934640883d9b0ce45df5",
+  "hashOriginal": "7158dece04d242494bc35d36eb8c5d15326b43fc8df456090cb39151c6d3a982",
   "textoMascarado": "vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e [CPF_1], qualquer coisa liga no [TELEFONE_1]. Att, [NOME_1]",
   "tiposPii": [
     "cpf",
@@ -145,7 +145,7 @@ Content-Type: application/json
   "categoria": "acesso",
   "prioridade": "alta",
   "fila": "fila_acessos",
-  "comentario": "liguei para o Thiago Lima no 51 99876.5432, era senha expirada"
+  "comentario": "liguei para o Thiago Lima no 51 90000.0002, era senha expirada"
 }
 ```
 
@@ -155,7 +155,7 @@ Resposta: `201`
 {
   "id": "00000000-0000-4000-8000-000000000002",
   "referenciaExterna": "HD-1",
-  "hashOriginal": "d4c097eecfa302dbd90844970a25750fc024121528b1934640883d9b0ce45df5",
+  "hashOriginal": "7158dece04d242494bc35d36eb8c5d15326b43fc8df456090cb39151c6d3a982",
   "textoMascarado": "vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e [CPF_1], qualquer coisa liga no [TELEFONE_1]. Att, [NOME_1]",
   "tiposPii": [
     "cpf",
@@ -319,7 +319,7 @@ Content-Type: application/json
 
 {
   "texto": "a senha do portal nao aceita desde ontem",
-  "referenciaExterna": "joao.silva@exemplo.com"
+  "referenciaExterna": "joao.silva@example.com"
 }
 ```
 

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { postar, subir } from '../../test/api';
 import { hashTexto } from '../triagem/pipeline';
 
-const TEXTO_REVISAO = 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 390.533.447-05';
+const TEXTO_REVISAO = 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 111.111.111-42';
 const DECISAO = { categoria: 'acesso', prioridade: 'alta', fila: 'fila_acessos' };
 
 describe('API HTTP', () => {
@@ -27,16 +27,16 @@ describe('API HTTP', () => {
     const invalido = await fetch(`${base}/chamados`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ texto: 'cpf', extra: '390.533.447-05' }),
+      body: JSON.stringify({ texto: 'cpf', extra: '111.111.111-42' }),
     });
     expect(invalido.status).toBe(400);
-    expect(await invalido.text()).not.toContain('390');
+    expect(await invalido.text()).not.toContain('111.111');
 
     const resposta = await fetch(`${base}/chamados`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        texto: 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 390.533.447-05',
+        texto: 'o boleto eu ja quitei. o login que nao passa. preciso disso hoje. cpf 111.111.111-42',
         referenciaExterna: 'HD-22',
       }),
     });
@@ -44,7 +44,7 @@ describe('API HTTP', () => {
     const chamado = await resposta.json();
     expect(chamado.status).toBe('revisao');
     expect(chamado.filaEfetiva).toBe('fila_revisao');
-    expect(chamado.textoMascarado).not.toContain('390');
+    expect(chamado.textoMascarado).not.toContain('111.111');
     expect(chamado.referenciaExterna).toBe('HD-22');
 
     const fila = await fetch(`${base}/revisao`);
@@ -58,13 +58,13 @@ describe('API HTTP', () => {
         categoria: 'acesso',
         prioridade: 'alta',
         fila: 'fila_acessos',
-        comentario: 'conferido com o cpf 390.533.447-05',
+        comentario: 'conferido com o cpf 111.111.111-42',
       }),
     });
     expect(decisao.status).toBe(201);
     const decidido = await decisao.json();
     expect(decidido.status).toBe('decidido');
-    expect(decidido.decisaoHumana.comentario).not.toContain('390');
+    expect(decidido.decisaoHumana.comentario).not.toContain('111.111');
     expect(decidido.filaEfetiva).toBe('fila_acessos');
 
     const auditoria = await fetch(`${base}/auditoria?chamadoId=${chamado.id}`);
@@ -73,11 +73,11 @@ describe('API HTTP', () => {
       'encaminhado_revisao',
       'decisao_humana',
     ]);
-    // Os eventos levam UUIDs e hashes aleatorios: procurar so '390' falharia por acaso.
+    // Os eventos levam UUIDs e hashes aleatorios: procurar so '111' falharia por acaso.
     // Procura o CPF inteiro, com e sem pontuacao.
     const auditoriaSerializada = JSON.stringify(eventos);
-    expect(auditoriaSerializada).not.toContain('390.533.447-05');
-    expect(auditoriaSerializada).not.toContain('39053344705');
+    expect(auditoriaSerializada).not.toContain('111.111.111-42');
+    expect(auditoriaSerializada).not.toContain('11111111142');
   });
 
   it('recusa id que nao e UUID com 400 e devolve 404 para id desconhecido', async () => {
@@ -111,12 +111,12 @@ describe('API HTTP', () => {
 
   it('recusa referenciaExterna com dado pessoal ou fora do formato de codigo', async () => {
     const texto = 'a senha do portal nao aceita desde ontem';
-    for (const referenciaExterna of ['39053344705', 'joao.silva@exemplo.com', 'chamado do Joao Silva', '']) {
+    for (const referenciaExterna of ['11111111142', 'joao.silva@example.com', 'chamado do Joao Silva', '']) {
       const resposta = await postar(`${base}/chamados`, { texto, referenciaExterna });
       expect(resposta.status, referenciaExterna).toBe(400);
       const corpo = await resposta.json();
       expect(corpo.campos).toEqual(['referenciaExterna']);
-      expect(JSON.stringify(corpo)).not.toMatch(/39053344705|joao/i);
+      expect(JSON.stringify(corpo)).not.toMatch(/11111111142|joao/i);
     }
     expect((await postar(`${base}/chamados`, { texto, referenciaExterna: 'HD-2026/00123' })).status).toBe(201);
   });
@@ -125,10 +125,10 @@ describe('API HTTP', () => {
     const quebrado = await fetch(`${base}/chamados`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: '{"texto": "cpf 390.533.447-05',
+      body: '{"texto": "cpf 111.111.111-42',
     });
     expect(quebrado.status).toBe(400);
-    expect(await quebrado.text()).not.toContain('390');
+    expect(await quebrado.text()).not.toContain('111.111');
     expect((await postar(`${base}/chamados`, { texto: 'oi' })).status).toBe(400);
     expect((await postar(`${base}/chamados`, { texto: 'x'.repeat(4001) })).status).toBe(400);
   });

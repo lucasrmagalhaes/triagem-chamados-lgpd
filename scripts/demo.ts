@@ -27,10 +27,10 @@ const CHAMADOS = [
   {
     titulo: 'Chamado com CPF, telefone e nome: mascarado antes do classificador',
     texto:
-      'vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 390 533 447 05, qualquer coisa liga no 51 99876.5432. Att, Thiago Lima',
+      'vei, nao to conseguindo passar da primeira tela do erp desde ontem. meu cpf e 111 111 111 42, qualquer coisa liga no 51 90000.0002. Att, Thiago Lima',
     esperado: (t: Triagem) =>
       ['cpf', 'telefone', 'nome'].every((tipo) => t.tiposPii.includes(tipo)) &&
-      !/390 533|99876|Thiago/.test(t.textoMascarado),
+      !/111 111|90000|Thiago/.test(t.textoMascarado),
   },
   {
     titulo: 'Tentativa de injeção de prompt: vai para revisão humana',
