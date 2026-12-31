@@ -1,4 +1,5 @@
 import { normalizar } from '../dominio/texto';
+import { cartoes, cnpjs, rgs } from './documentos';
 import {
   aposCodigo,
   ceps,
@@ -11,7 +12,7 @@ import {
   type Trecho,
 } from './formatos';
 
-export const TIPOS_PII = ['cpf', 'email', 'telefone', 'nome', 'cep', 'placa', 'pix'] as const;
+export const TIPOS_PII = ['cpf', 'email', 'telefone', 'nome', 'cep', 'placa', 'pix', 'cartao', 'rg', 'cnpj'] as const;
 export type TipoPii = (typeof TIPOS_PII)[number];
 
 export type OcorrenciaPii = {
@@ -35,12 +36,18 @@ const ROTULO: Record<TipoPii, string> = {
   cep: 'CEP',
   placa: 'PLACA',
   pix: 'PIX',
+  cartao: 'CARTAO',
+  rg: 'RG',
+  cnpj: 'CNPJ',
 };
 
 const PRIORIDADE_TIPO: Record<TipoPii, number> = {
-  pix: 7,
-  email: 6,
-  cpf: 5,
+  pix: 10,
+  cartao: 9,
+  cnpj: 8,
+  email: 7,
+  cpf: 6,
+  rg: 5,
   cep: 4,
   telefone: 3,
   placa: 2,
@@ -180,7 +187,13 @@ export function detectarPii(texto: string): OcorrenciaPii[] {
   const achados: OcorrenciaPii[] = [];
   let restante = texto;
   for (;;) {
-    const numeros = resolverSobreposicao([...cpfs(restante), ...telefones(restante)]);
+    const numeros = resolverSobreposicao([
+      ...cpfs(restante),
+      ...telefones(restante),
+      ...comTipo(restante, cartoes(restante), 'cartao'),
+      ...comTipo(restante, cnpjs(restante), 'cnpj'),
+      ...comTipo(restante, rgs(restante), 'rg'),
+    ]);
     const enderecos = emails(restante).map((email) => separarDoNumero(email, numeros));
     const novos = resolverSobreposicao([
       ...enderecos,
@@ -637,7 +650,10 @@ function normalizarValor(item: OcorrenciaPii): string {
   // CPF ditado ("um um um 111...") nao tem todos os digitos em algarismo: ai vale o texto.
   if (item.tipo === 'telefone' || (item.tipo === 'cpf' && !/\p{L}{3}/u.test(item.valor)))
     return item.valor.replace(/\D/g, '');
-  if (item.tipo === 'placa' || item.tipo === 'pix') return item.valor.toLowerCase().replace(/[^a-z0-9]/g, '');
+  // Validade e codigo de seguranca ficam fora da comparacao: o mesmo cartao recebe o mesmo marcador.
+  if (item.tipo === 'cartao') return item.valor.replace(/\D/g, '').slice(0, 16);
+  if (item.tipo === 'placa' || item.tipo === 'pix' || item.tipo === 'rg' || item.tipo === 'cnpj')
+    return item.valor.toLowerCase().replace(/[^a-z0-9]/g, '');
   return normalizar(item.valor);
 }
 

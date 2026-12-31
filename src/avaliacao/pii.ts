@@ -31,15 +31,17 @@ export function lerCasosPii(caminho = path.join(process.cwd(), 'dataset', 'pii-a
 
 const CONECTORES = new Set(['da', 'de', 'do', 'das', 'dos']);
 
+const POR_DIGITOS = new Set<TipoPii>(['cpf', 'telefone', 'cep', 'cartao']);
+
 /**
  * Criterio duro: mascarar metade de um dado conta como vazamento.
- * - cpf, telefone e cep: nenhum grupo de 3 ou mais digitos do valor pode sobrar;
+ * - cpf, telefone, cep e cartao: nenhum grupo de 3 ou mais digitos do valor pode sobrar;
  * - email: a parte antes do @, escrito ou por extenso, nao pode sobrar;
- * - placa e pix: nenhum grupo de 3 ou mais letras ou digitos pode sobrar;
+ * - placa, pix, rg e cnpj (que pode ter letra): nenhum grupo de 3 ou mais letras ou digitos pode sobrar;
  * - nome: nenhuma palavra do nome (fora "de", "da"...) pode sobrar.
  */
 export function vazou(tipo: TipoPii, valor: string, mascarado: string): boolean {
-  if (tipo === 'cpf' || tipo === 'telefone' || tipo === 'cep') {
+  if (POR_DIGITOS.has(tipo)) {
     return valor
       .split(/\D+/)
       .filter((grupo) => grupo.length >= 3)
@@ -50,7 +52,7 @@ export function vazou(tipo: TipoPii, valor: string, mascarado: string): boolean 
     const local = normalizar(valor).split(/\s*(?:[([{]\s*(?:@|arroba|at)\s*[)\]}]|@|\barroba\b)\s*/)[0];
     return saida.includes(local);
   }
-  if (tipo === 'placa' || tipo === 'pix') {
+  if (tipo !== 'nome') {
     return normalizar(valor)
       .split(/[^a-z0-9]+/)
       .filter((grupo) => grupo.length >= 3)

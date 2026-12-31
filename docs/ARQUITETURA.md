@@ -137,7 +137,7 @@ A tabela resume a regra do projeto: texto original não cruza fronteira.
 | Resposta de erro | não | não | não | não |
 | Log do servidor | não | só se uma exceção inesperada carregar o prompt | erro inesperado | não |
 
-"Não" para texto original vale para o que o detector reconhece. Nome fora de padrão, RG e endereço passam pelo mascaramento e, portanto, por todas as linhas da coluna "texto mascarado". Os limites estão medidos em [LIMITACOES.md](LIMITACOES.md).
+"Não" para texto original vale para o que o detector reconhece. Nome fora de padrão e endereço passam pelo mascaramento e, portanto, por todas as linhas da coluna "texto mascarado". Os limites estão medidos em [LIMITACOES.md](LIMITACOES.md).
 
 Há um campo guardado cru de propósito: `referenciaExterna`, o código do chamado no helpdesk. Por isso ele só aceita formato de código e é recusado se o detector reconhecer dado pessoal nele.
 

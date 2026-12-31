@@ -63,7 +63,7 @@
 {"id": "pii-063", "grupo": "falso-positivo", "texto": "filial de São José dos Campos sem vpn", "pii": [], "preservar": ["São José dos Campos"]}
 {"id": "pii-064", "grupo": "falso-positivo", "texto": "pedido 1234567890123 nao aparece no rastreio", "pii": [], "preservar": ["1234567890123"]}
 {"id": "pii-065", "grupo": "falso-positivo", "texto": "protocolo 20261204001 aberto ontem", "pii": [], "preservar": ["20261204001"]}
-{"id": "pii-066", "grupo": "falso-positivo", "texto": "cnpj 99.999.999/9999-01 com razao social errada", "pii": [], "preservar": ["99.999.999/9999-01"]}
+{"id": "pii-066", "grupo": "cnpj", "texto": "cnpj 99.999.999/9999-01 com razao social errada", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9999-01"}], "preservar": ["com razao social errada"]}
 {"id": "pii-067", "grupo": "falso-positivo", "texto": "nota fiscal 000.123.456 sem xml", "pii": [], "preservar": ["000.123.456"]}
 {"id": "pii-068", "grupo": "falso-positivo", "texto": "o boleto de 1.234,56 venceu dia 10/12/2026", "pii": [], "preservar": ["1.234,56", "10/12/2026"]}
 {"id": "pii-069", "grupo": "falso-positivo", "texto": "erro 500 na tela de pedidos desde as 14:30", "pii": [], "preservar": ["erro 500", "14:30"]}
@@ -128,3 +128,23 @@
 {"id": "pii-128", "grupo": "falso-positivo", "texto": "a ordem de compra 11111111143 e o contrato 222 222 222 06 nao batem", "pii": [], "preservar": ["11111111143", "222 222 222 06"]}
 {"id": "pii-129", "grupo": "falso-positivo", "texto": "o coletor modelo ZZZ1Z11 descarrega em 2 horas", "pii": [], "preservar": ["ZZZ1Z11"]}
 {"id": "pii-130", "grupo": "falso-positivo", "texto": "grade de tamanhos 100 200 300 40 saiu cortada na etiqueta", "pii": [], "preservar": ["100 200 300 40"]}
+{"id": "pii-131", "grupo": "cartao", "texto": "6666-6666-6666-6666 foi clonado", "pii": [{"tipo": "cartao", "valor": "6666-6666-6666-6666"}], "preservar": ["foi clonado"]}
+{"id": "pii-132", "grupo": "cartao", "texto": "master 5555555555555550 exp 13/99 cvc: 000, tenta de novo", "pii": [{"tipo": "cartao", "valor": "5555555555555550"}, {"tipo": "cartao", "valor": "cvc: 000"}], "preservar": ["tenta de novo"]}
+{"id": "pii-133", "grupo": "cartao", "texto": "cartao deu erro 5555 5555 5555 5550 na maquininha", "pii": [{"tipo": "cartao", "valor": "5555 5555 5555 5550"}], "preservar": ["na maquininha"]}
+{"id": "pii-134", "grupo": "cartao", "texto": "diners 3600 000000 0001 sem limite", "pii": [{"tipo": "cartao", "valor": "3600 000000 0001"}], "preservar": ["sem limite"]}
+{"id": "pii-135", "grupo": "rg", "texto": "rg 7.777.777 10/12/2010 no cadastro", "pii": [{"tipo": "rg", "valor": "7.777.777"}], "preservar": ["10/12/2010 no cadastro"]}
+{"id": "pii-136", "grupo": "rg", "texto": "RG do comprador 77777777 ilegivel", "pii": [{"tipo": "rg", "valor": "77777777"}], "preservar": ["ilegivel"]}
+{"id": "pii-137", "grupo": "rg", "texto": "o 77.777.777-7 nao entra no campo", "pii": [{"tipo": "rg", "valor": "77.777.777-7"}], "preservar": ["nao entra no campo"]}
+{"id": "pii-138", "grupo": "cnpj", "texto": "a filial 99.999.999/9998-00 nao fatura", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9998-00"}], "preservar": ["nao fatura"]}
+{"id": "pii-139", "grupo": "cnpj", "texto": "mei 99999999999800 sem acesso", "pii": [{"tipo": "cnpj", "valor": "99999999999800"}], "preservar": ["sem acesso"]}
+{"id": "pii-140", "grupo": "cnpj", "texto": "99.999.999/9998-00-joao@example.com nao recebe", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9998-00"}, {"tipo": "email", "valor": "joao@example.com"}], "preservar": ["nao recebe"]}
+{"id": "pii-141", "grupo": "cpf", "texto": "protocolo 4410, 11111111143 aguardando", "pii": [{"tipo": "cpf", "valor": "11111111143"}], "preservar": ["protocolo 4410", "aguardando"]}
+{"id": "pii-142", "grupo": "cpf", "texto": "nota 11111111143 (cpf) digitada no campo errado", "pii": [{"tipo": "cpf", "valor": "11111111143"}], "preservar": ["digitada no campo errado"]}
+{"id": "pii-143", "grupo": "falso-positivo", "texto": "rastreio 5555 6666 7777 8888 e grade 2000 3000 4000 5000", "pii": [], "preservar": ["5555 6666 7777 8888", "2000 3000 4000 5000"]}
+{"id": "pii-144", "grupo": "falso-positivo", "texto": "imei 356666666666666 e gtin 17891000100103", "pii": [], "preservar": ["356666666666666", "17891000100103"]}
+{"id": "pii-145", "grupo": "falso-positivo", "texto": "a versao 12.345.678-9 gravou 20261204101112 no log", "pii": [], "preservar": ["12.345.678-9", "20261204101112"]}
+{"id": "pii-146", "grupo": "falso-positivo", "texto": "cartao recusado 2 vezes no pedido 5555666677778", "pii": [], "preservar": ["pedido 5555666677778"]}
+{"id": "pii-147", "grupo": "cartao", "texto": "cartao 6666 6666 6666 6666 666 nao passa", "pii": [{"tipo": "cartao", "valor": "6666 6666 6666 6666 666"}], "preservar": ["nao passa"]}
+{"id": "pii-148", "grupo": "cartao", "texto": "cartao 555555 5555555555 digitado sem os espacos certos", "pii": [{"tipo": "cartao", "valor": "555555 5555555555"}], "preservar": ["digitado sem os espacos certos"]}
+{"id": "pii-149", "grupo": "cartao", "texto": "cartao 5555 5555 5555 5550 cobrado 2 vezes, 150 reais cada", "pii": [{"tipo": "cartao", "valor": "5555 5555 5555 5550"}], "preservar": ["cobrado 2 vezes, 150 reais cada"]}
+{"id": "pii-150", "grupo": "falso-positivo", "texto": "lote 555555 5555555555 sem baixa", "pii": [], "preservar": ["555555 5555555555"]}

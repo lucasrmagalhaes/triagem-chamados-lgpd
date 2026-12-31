@@ -27,11 +27,12 @@ Executado depois da primeira versão desta lista: `docker build` e `docker compo
 Detalhe e exemplos reais em [MASCARAMENTO.md](MASCARAMENTO.md#limites).
 
 - Nome em minúscula, fora da lista e sem frase de apresentação passa ("quem abriu foi o kevin").
-- RG, nome de rua, data de nascimento, cartão e CNPJ não são procurados.
-- CPF com dígito errado logo depois de "pedido", "nota" e parecidos passa. Placa antiga, chave Pix aleatória e telefone só com dígitos e sem DDD dependem de um rótulo antes.
-- Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF; código com cara de telefone vira telefone; matrícula ou sequência de 11 dígitos vira CPF.
+- Nome de rua e data de nascimento não são procurados. RG fora do formato `00.000.000-0` e CNPJ só com dígitos e verificador errado dependem de um rótulo antes ("rg", "cnpj").
+- Cartão dividido em 6 e 10 ou 6 e 13 dígitos só sai com "cartão" ou a bandeira antes, e outras divisões incomuns (5, 5 e 6) passam. Em cartão de 19 dígitos agrupado, os 3 últimos ficam no texto quando vem "reais", "vezes", "caixas" ou parecido logo depois. No sentido contrário, uma quantidade de 3 dígitos fora dessa lista, logo depois do cartão, sai junto com ele.
+- CPF com dígito errado logo depois de "pedido", "nota" e parecidos passa, a não ser que o pedido já tenha número ou o texto diga que é o CPF. Placa antiga, chave Pix aleatória e telefone só com dígitos e sem DDD dependem de um rótulo antes.
+- Há falsos positivos: "Black Friday" vira nome; número de pedido com dígito verificador coincidente vira CPF; código com cara de telefone vira telefone; matrícula ou sequência de 11 dígitos vira CPF; código com a forma de RG ou de cartão também sai.
 - O guardrail usa o mesmo detector: barra caminho de código que esqueça de mascarar, não formato desconhecido.
-- O recall de 0,991 é de um conjunto de regressão de 130 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31), sem placa, CEP nem Pix entre eles.
+- O recall de 0,992 é de um conjunto de regressão de 150 casos, não de produção. Em 34 casos novos, escritos sem ajustar o detector, foi 0,968 (30/31), sem placa, CEP, Pix, cartão, RG nem CNPJ medidos ali. Em 44 casos de documentos, escritos antes das regras, foi 0,969 (31/32).
 - Sem `HASH_SEGREDO`, o `hashOriginal` é um SHA-256 puro e permite testar CPFs candidatos por força bruta.
 - Mascarar não é anonimizar: o contexto ainda pode identificar a pessoa.
 

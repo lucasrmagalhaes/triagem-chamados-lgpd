@@ -20,7 +20,7 @@ const PALAVRA_DE_CODIGO = new Set([
   'codigo', 'codigos', 'cod', 'barras', 'rastreio', 'rastreamento', 'ref', 'referencia', 'id', 'romaneio',
   'romaneios', 'remessa', 'contrato', 'contratos', 'coleta', 'compra', 'orcamento', 'transacao', 'nsu',
   'autorizacao', 'registro', 'patrimonio', 'ean', 'gtin', 'xml', 'versao', 'ip', 'servidor', 'erro', 'log',
-  'trace', 'request', 'modelo', 'valor', 'total', 'saldo', 'conta', 'agencia', 'cnpj', 'ramal', 'sessao',
+  'trace', 'request', 'modelo', 'valor', 'total', 'saldo', 'conta', 'agencia', 'ramal', 'sessao',
 ]);
 
 /** Palavras que anunciam pessoa: valem mais que um codigo citado antes delas ("pedido do cliente 111..."). */
@@ -28,7 +28,8 @@ const PALAVRA_DE_CODIGO = new Set([
 const PALAVRA_DE_PESSOA = new Set([
   'cpf', 'documento', 'documentos', 'titular', 'titulares', 'cliente', 'clientes', 'usuario', 'usuaria',
   'comprador', 'compradora', 'funcionario', 'funcionaria', 'colaborador', 'colaboradora', 'pessoa', 'pix',
-  'nome', 'email', 'telefone', 'celular', 'placa', 'cep',
+  'nome', 'email', 'telefone', 'celular', 'placa', 'cep', 'rg', 'identidade', 'cnpj', 'mei', 'cartao',
+  'credito', 'debito',
 ]);
 
 const LIGACAO = new Set(['de', 'do', 'da', 'dos', 'das', 'e', 'eh', 'o', 'a', 'n', 'no', 'numero', 'num', 'nro']);
@@ -69,7 +70,25 @@ export function pareceCpf(valor: string, texto: string, inicio: number): boolean
   // "100 200 300 40" e uma grade de medidas.
   if (valor.split(/\s+/).length === 4 && valor.split(/\s+/).every((parte) => parte.endsWith('0'))) return false;
   if (IP.test(valor) && valor.split('.').every((parte) => Number(parte) <= 255)) return false;
-  return !aposCodigo(texto, inicio);
+  return !aposCodigo(texto, inicio) || codigoJaDado(texto, inicio) || DITO_CPF_DEPOIS.test(texto.slice(fim, fim + 40));
+}
+
+/** "pedido 111..., e o meu cpf". So "e o cpf" nao basta: em "pedido 111 e o cpf 222" o primeiro e o pedido. */
+const DITO_CPF_DEPOIS =
+  /^\s?[,(-]?\s?(?:(?:que )?(?:é|eh)\s(?:o\s)?(?:meu\s|seu\s)?|e\s(?:o\s)?meu\s|(?<=\()(?:meu\s)?)(?:cpf|documento)(?![a-zà-ÿ])(?![^\d\n]{0,12}\d)/i;
+
+/**
+ * "pedido 88421 111...": o pedido ja tem numero, de 3 a 9 digitos, entao o de onze e outra coisa. Ano e data nao contam.
+ */
+function codigoJaDado(texto: string, inicio: number): boolean {
+  const frase = texto.slice(Math.max(0, inicio - 60), inicio).split(/[!?;\n]|\.\s/);
+  const partes = normalizar(frase[frase.length - 1]).match(/[a-z]+|\d[\d.]*/g) ?? [];
+  for (const parte of partes.reverse()) {
+    if (PALAVRA_DE_CODIGO.has(parte)) return false;
+    const digitos = parte.replace(/\D/g, '');
+    if (/^\d{3,9}$/.test(digitos) && !/^(?:19|20)\d{2}(?:\d{4})?$/.test(digitos)) return true;
+  }
+  return false;
 }
 
 const UNIDADE = 'zero|uma?|dois|duas|tr[eê]s|quatro|cinco|seis|meia|sete|oito|nove';

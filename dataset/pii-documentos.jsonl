@@ -1,0 +1,44 @@
+{"id": "piid-001", "grupo": "cartao", "texto": "passei o cartao 4444 4444 4444 4444 e deu recusado", "pii": [{"tipo": "cartao", "valor": "4444 4444 4444 4444"}], "preservar": ["deu recusado"]}
+{"id": "piid-002", "grupo": "cartao", "texto": "cobraram duas vezes no 5555-5555-5555-5555, quero estorno", "pii": [{"tipo": "cartao", "valor": "5555-5555-5555-5555"}], "preservar": ["quero estorno"]}
+{"id": "piid-003", "grupo": "cartao", "texto": "cartao 4444444444444444 val 00/00 cvv 000 nao autoriza", "pii": [{"tipo": "cartao", "valor": "4444444444444444"}, {"tipo": "cartao", "valor": "cvv 000"}], "preservar": ["nao autoriza"]}
+{"id": "piid-004", "grupo": "cartao", "texto": "meu visa e 4000 0000 0000 0000, validade 13/99, codigo de seguranca 999", "pii": [{"tipo": "cartao", "valor": "4000 0000 0000 0000"}, {"tipo": "cartao", "valor": "seguranca 999"}], "preservar": ["meu visa"]}
+{"id": "piid-005", "grupo": "cartao", "texto": "amex 3700 000000 00000 recusado no caixa", "pii": [{"tipo": "cartao", "valor": "3700 000000 00000"}], "preservar": ["recusado no caixa"]}
+{"id": "piid-006", "grupo": "cartao", "texto": "o numero do cartao da cliente e 5555.5555.5555.5555 venc. 13/2099", "pii": [{"tipo": "cartao", "valor": "5555.5555.5555.5555"}, {"tipo": "cartao", "valor": "2099"}], "preservar": ["da cliente"]}
+{"id": "piid-007", "grupo": "cartao", "texto": "troquei um digito do cartao: 4444 4444 4444 444, faltou o ultimo", "pii": [{"tipo": "cartao", "valor": "4444 4444 4444 444"}], "preservar": ["faltou o ultimo"]}
+{"id": "piid-008", "grupo": "cartao", "texto": "5555555555555555 13/99 999 pode passar de novo", "pii": [{"tipo": "cartao", "valor": "5555555555555555"}, {"tipo": "cartao", "valor": " 999"}], "preservar": ["pode passar de novo"]}
+{"id": "piid-009", "grupo": "cartao", "texto": "credito final 0000 estornado", "pii": [], "preservar": ["final 0000 estornado"]}
+{"id": "piid-010", "grupo": "rg", "texto": "meu rg e 00.000.000-0, atualiza la", "pii": [{"tipo": "rg", "valor": "00.000.000-0"}], "preservar": ["atualiza la"]}
+{"id": "piid-011", "grupo": "rg", "texto": "RG: 000000000 SSP/SP", "pii": [{"tipo": "rg", "valor": "000000000"}], "preservar": []}
+{"id": "piid-012", "grupo": "rg", "texto": "identidade 99.999.999-X nao bate com o cadastro", "pii": [{"tipo": "rg", "valor": "99.999.999-X"}], "preservar": ["nao bate com o cadastro"]}
+{"id": "piid-013", "grupo": "rg", "texto": "a cliente mandou a carteira de identidade MG-99.999.999", "pii": [{"tipo": "rg", "valor": "99.999.999"}], "preservar": ["a cliente mandou"]}
+{"id": "piid-014", "grupo": "rg", "texto": "rg numero 9999999999 do rio grande do sul", "pii": [{"tipo": "rg", "valor": "9999999999"}], "preservar": ["do rio grande do sul"]}
+{"id": "piid-015", "grupo": "rg", "texto": "rg dela: 9.999.999, emitido em 2010", "pii": [{"tipo": "rg", "valor": "9.999.999"}], "preservar": []}
+{"id": "piid-016", "grupo": "rg", "texto": "R.G. 00 000 000 0 sem foto", "pii": [{"tipo": "rg", "valor": "00 000 000 0"}], "preservar": ["sem foto"]}
+{"id": "piid-017", "grupo": "rg", "texto": "o documento 99.999.999-9 veio borrado na foto", "pii": [{"tipo": "rg", "valor": "99.999.999-9"}], "preservar": ["veio borrado na foto"]}
+{"id": "piid-018", "grupo": "rg", "texto": "registro geral 99999999 do motorista novo", "pii": [{"tipo": "rg", "valor": "99999999"}], "preservar": ["motorista novo"]}
+{"id": "piid-019", "grupo": "cnpj", "texto": "cnpj 99.999.999/9999-00 com razao social errada", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9999-00"}], "preservar": ["com razao social errada"]}
+{"id": "piid-020", "grupo": "cnpj", "texto": "sou mei, 99999999999900, e a nota nao sai", "pii": [{"tipo": "cnpj", "valor": "99999999999900"}], "preservar": ["a nota nao sai"]}
+{"id": "piid-021", "grupo": "cnpj", "texto": "CNPJ:99999999999901 bloqueado", "pii": [{"tipo": "cnpj", "valor": "99999999999901"}], "preservar": ["bloqueado"]}
+{"id": "piid-022", "grupo": "cnpj", "texto": "o fornecedor 99.999.999/9999-02 sumiu da lista", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9999-02"}], "preservar": ["sumiu da lista"]}
+{"id": "piid-023", "grupo": "cnpj", "texto": "cnpj 99 999 999 9999 03 digitado com espaco", "pii": [{"tipo": "cnpj", "valor": "99 999 999 9999 03"}], "preservar": ["digitado com espaco"]}
+{"id": "piid-024", "grupo": "cnpj", "texto": "cnpj novo com letra: ZZ.ZZZ.ZZZ/ZZZZ-00 a tela recusa", "pii": [{"tipo": "cnpj", "valor": "ZZ.ZZZ.ZZZ/ZZZZ-00"}], "preservar": ["a tela recusa"]}
+{"id": "piid-025", "grupo": "cnpj", "texto": "cnpj 99.999.999/9999-0, faltou digito", "pii": [{"tipo": "cnpj", "valor": "99.999.999/9999-0"}], "preservar": ["faltou digito"]}
+{"id": "piid-026", "grupo": "cpf", "texto": "pedido 88421 11111111142 nao chegou", "pii": [{"tipo": "cpf", "valor": "11111111142"}], "preservar": ["pedido 88421"]}
+{"id": "piid-027", "grupo": "cpf", "texto": "nota 4471 em nome de 222.222.222/06, reenvia", "pii": [{"tipo": "cpf", "valor": "222.222.222/06"}], "preservar": ["nota 4471", "reenvia"]}
+{"id": "piid-028", "grupo": "cpf", "texto": "fiz o pedido, 33333333314 e meu documento", "pii": [{"tipo": "cpf", "valor": "33333333314"}], "preservar": ["fiz o pedido"]}
+{"id": "piid-029", "grupo": "cpf", "texto": "pedido do valdir 11111111143 parado", "pii": [{"tipo": "cpf", "valor": "11111111143"}], "preservar": ["parado"]}
+{"id": "piid-030", "grupo": "falso-positivo", "texto": "linha digitavel 00000.00000 00000.000000 00000.000000 0 00000000000000 nao le", "pii": [], "preservar": ["00000.00000 00000.000000 00000.000000 0 00000000000000"]}
+{"id": "piid-031", "grupo": "falso-positivo", "texto": "boleto 00000000000000000000000000000000000000000000000 vencido", "pii": [], "preservar": ["00000000000000000000000000000000000000000000000"]}
+{"id": "piid-032", "grupo": "falso-positivo", "texto": "chave de acesso 4326 1299 9999 9999 9999 5500 1000 0000 0110 0000 0001 rejeitada", "pii": [], "preservar": ["4326 1299 9999 9999 9999 5500 1000 0000 0110 0000 0001"]}
+{"id": "piid-033", "grupo": "falso-positivo", "texto": "a danfe 43261299999999999999550010000000011000000001 nao abre", "pii": [], "preservar": ["43261299999999999999550010000000011000000001"]}
+{"id": "piid-034", "grupo": "falso-positivo", "texto": "produto com codigo de barras 7890000000000 sem preco", "pii": [], "preservar": ["7890000000000"]}
+{"id": "piid-035", "grupo": "falso-positivo", "texto": "a caixa 17890000000000 veio com etiqueta trocada", "pii": [], "preservar": ["17890000000000"]}
+{"id": "piid-036", "grupo": "falso-positivo", "texto": "rastreio 9999 0000 0000 0000 parado em cajamar", "pii": [], "preservar": ["9999 0000 0000 0000"]}
+{"id": "piid-037", "grupo": "falso-positivo", "texto": "codigo ZZ000000000BR sem movimentacao", "pii": [], "preservar": ["ZZ000000000BR"]}
+{"id": "piid-038", "grupo": "falso-positivo", "texto": "o log mostra 1764850000123456 no horario", "pii": [], "preservar": ["1764850000123456"]}
+{"id": "piid-039", "grupo": "falso-positivo", "texto": "romaneio com 12.345.678 kg no total", "pii": [], "preservar": ["12.345.678 kg"]}
+{"id": "piid-040", "grupo": "falso-positivo", "texto": "a versao 10.200.300-1 do coletor trava", "pii": [], "preservar": ["10.200.300-1"]}
+{"id": "piid-041", "grupo": "falso-positivo", "texto": "pedido 12345678000 parado e nota 11111111144 sem xml", "pii": [], "preservar": ["12345678000", "11111111144"]}
+{"id": "piid-042", "grupo": "falso-positivo", "texto": "erro no registro 99999999 da tabela de precos", "pii": [], "preservar": ["registro 99999999"]}
+{"id": "piid-043", "grupo": "falso-positivo", "texto": "os itens 1000 2000 3000 5000 sairam zerados", "pii": [], "preservar": ["1000 2000 3000 5000"]}
+{"id": "piid-044", "grupo": "falso-positivo", "texto": "a identidade visual de 2026 esta errada na etiqueta 00012345", "pii": [], "preservar": ["identidade visual de 2026", "00012345"]}

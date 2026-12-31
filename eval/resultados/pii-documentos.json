@@ -1,0 +1,73 @@
+{
+  "casos": 44,
+  "recall": {
+    "cpf": {
+      "total": 4,
+      "mascarados": 3,
+      "recall": 0.75
+    },
+    "email": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "telefone": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "nome": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cep": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "placa": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "pix": {
+      "total": 0,
+      "mascarados": 0,
+      "recall": 0
+    },
+    "cartao": {
+      "total": 12,
+      "mascarados": 12,
+      "recall": 1
+    },
+    "rg": {
+      "total": 9,
+      "mascarados": 9,
+      "recall": 1
+    },
+    "cnpj": {
+      "total": 7,
+      "mascarados": 7,
+      "recall": 1
+    },
+    "total": {
+      "total": 32,
+      "mascarados": 31,
+      "recall": 0.96875
+    }
+  },
+  "preservacao": {
+    "total": 45,
+    "mantidos": 45,
+    "taxa": 1
+  },
+  "vazamentos": [
+    {
+      "id": "piid-029",
+      "tipo": "cpf",
+      "saida": "pedido do valdir 11111111143 parado"
+    }
+  ],
+  "apagados": []
+}
